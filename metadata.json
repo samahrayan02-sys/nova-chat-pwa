@@ -1,0 +1,6 @@
+{
+  "name": "Nova Chat",
+  "description": "Fast, private AI chat and image generation workspace developed by Rayan Samah.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
