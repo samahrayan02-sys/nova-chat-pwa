@@ -223,6 +223,28 @@ export interface TranslationStrings {
   sug3Prompt: string;
   sug4Title: string;
   sug4Prompt: string;
+  // Welcome & Onboarding
+  welcomeSubtitleClean: string;
+  continueWithGoogle: string;
+  orDivider: string;
+  continueAsGuest: string;
+  guestDailyLimitTag: string;
+  termsNotice: string;
+  termsOfService: string;
+  andWord: string;
+  privacyPolicy: string;
+  signInGoogleTitle: string;
+  signInGoogleSubtitle: string;
+  googleAccountName: string;
+  googleAccountEmail: string;
+  confirmGoogleSignIn: string;
+  cancel: string;
+  close: string;
+  termsModalTitle: string;
+  privacyModalTitle: string;
+  skip: string;
+  welcomeGreeting: string;
+  welcomeToNovaChat: string;
 }
 
 const EN: TranslationStrings = {
@@ -362,6 +384,27 @@ const EN: TranslationStrings = {
   sug3Prompt: 'Outline a concise 7-day launch checklist for a new AI web product.',
   sug4Title: 'Ask about my creator',
   sug4Prompt: 'Who made you and what can you do?',
+  welcomeSubtitleClean: 'Your smart AI assistant, anytime.',
+  continueWithGoogle: 'Continue with Google',
+  orDivider: 'OR',
+  continueAsGuest: 'Continue as Guest',
+  guestDailyLimitTag: 'Try immediately with 20 daily messages',
+  termsNotice: 'By continuing, you agree to our',
+  termsOfService: 'Terms of Service',
+  andWord: 'and',
+  privacyPolicy: 'Privacy Policy',
+  signInGoogleTitle: 'Sign in with Google',
+  signInGoogleSubtitle: 'Connect your Google account to sync your profile and preferences.',
+  googleAccountName: 'Full Name',
+  googleAccountEmail: 'Email Address',
+  confirmGoogleSignIn: 'Sign In with Google',
+  cancel: 'Cancel',
+  close: 'Close',
+  termsModalTitle: 'Terms of Service',
+  privacyModalTitle: 'Privacy Policy',
+  skip: 'Skip',
+  welcomeGreeting: 'Welcome',
+  welcomeToNovaChat: 'Welcome to Nova Chat',
 };
 
 const TRANSLATIONS: Record<string, Partial<TranslationStrings>> = {
@@ -502,6 +545,27 @@ const TRANSLATIONS: Record<string, Partial<TranslationStrings>> = {
     sug3Prompt: 'ضع خطة إطلاق عملية من 7 أيام لتطبيق ويب جديد للذكاء الاصطناعي.',
     sug4Title: 'من صنعك؟',
     sug4Prompt: 'من صنعك وما هي أبرز قدراتك؟',
+    welcomeSubtitleClean: 'مساعدك الذكي، في أي وقت.',
+    continueWithGoogle: 'المتابعة باستخدام Google',
+    orDivider: 'أو',
+    continueAsGuest: 'المتابعة كضيف',
+    guestDailyLimitTag: 'جرّب فوراً مع حد 20 رسالة يومياً',
+    termsNotice: 'بالمتابعة، أنت توافق على',
+    termsOfService: 'شروط الخدمة',
+    andWord: 'و',
+    privacyPolicy: 'سياسة الخصوصية',
+    signInGoogleTitle: 'تسجيل الدخول باستخدام Google',
+    signInGoogleSubtitle: 'اربط حساب Google الخاص بك لمزامنة ملفك الشخصي وتفضيلاتك.',
+    googleAccountName: 'الاسم الكامل',
+    googleAccountEmail: 'البريد الإلكتروني',
+    confirmGoogleSignIn: 'تأكيد تسجيل الدخول عبر Google',
+    cancel: 'إلغاء',
+    close: 'إغلاق',
+    termsModalTitle: 'شروط الخدمة',
+    privacyModalTitle: 'سياسة الخصوصية',
+    skip: 'تخطي',
+    welcomeGreeting: 'مرحباً',
+    welcomeToNovaChat: 'مرحباً بك في نوفا شات',
   },
   fr: {
     newChat: 'Nouveau chat',

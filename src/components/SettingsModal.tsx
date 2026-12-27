@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { WORLD_LANGUAGES, type TranslationStrings } from '../i18n/languages';
+import { GoogleIcon } from './GoogleSignInModal';
 import { PROVIDER_LIST, PROVIDER_PRESETS } from '../lib/providers';
 import { testProviderConnection } from '../lib/aiClient';
 import {
@@ -758,11 +759,19 @@ export function SettingsModal({
                         </div>
                       )}
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-white">
-                          {userSession.name}
+                        <div className="flex items-center gap-1.5 truncate text-sm font-semibold text-white">
+                          <span>{userSession.name}</span>
+                          {userSession.provider === 'google' && (
+                            <span className="flex items-center gap-1 rounded bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-[#8AB4F8]">
+                              <GoogleIcon className="h-2.5 w-2.5" />
+                              Google
+                            </span>
+                          )}
                         </div>
                         <div className="truncate text-xs text-[#9AA0A6]">
-                          {userSession.mode === 'oauth'
+                          {userSession.provider === 'google'
+                            ? `Connected with Google (${userSession.email || 'Google Account'})`
+                            : userSession.mode === 'oauth'
                             ? `Connected via GitHub OAuth 2.0${userSession.login ? ` (@${userSession.login})` : ''}`
                             : t.localSession}
                         </div>

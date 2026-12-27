@@ -4,6 +4,7 @@ import type {
   GeneratedImageItem,
   LocalMetrics,
   ProviderId,
+  UserSession,
   VoiceQuotaState,
 } from '../types';
 
@@ -14,6 +15,8 @@ const METRICS_KEY = 'nova_chat_local_metrics_v1';
 const PREFS_KEY = 'nova_chat_prefs_v3';
 const LEGACY_PREFS_V2_KEY = 'nova_chat_prefs_v2';
 const LEGACY_PREFS_KEY = 'nova_chat_prefs_v1';
+const WELCOME_SEEN_KEY = 'nova_chat_welcome_seen_v1';
+const USER_SESSION_KEY = 'nova_chat_user_session_v1';
 
 export interface LocalPrefs {
   language: string;
@@ -441,4 +444,47 @@ export function clearNonEssentialCache(): void {
   localStorage.removeItem(LAST_SENT_KEY);
   localStorage.removeItem(METRICS_KEY);
 }
+
+export function isWelcomeSeen(): boolean {
+  try {
+    return localStorage.getItem(WELCOME_SEEN_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setWelcomeSeen(seen = true): void {
+  try {
+    if (seen) {
+      localStorage.setItem(WELCOME_SEEN_KEY, 'true');
+    } else {
+      localStorage.removeItem(WELCOME_SEEN_KEY);
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadStoredUserSession(): UserSession | null {
+  try {
+    const raw = localStorage.getItem(USER_SESSION_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as UserSession;
+  } catch {
+    return null;
+  }
+}
+
+export function saveStoredUserSession(session: UserSession | null): void {
+  try {
+    if (session) {
+      localStorage.setItem(USER_SESSION_KEY, JSON.stringify(session));
+    } else {
+      localStorage.removeItem(USER_SESSION_KEY);
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 

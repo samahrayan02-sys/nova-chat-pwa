@@ -57,6 +57,7 @@ import {
   incrementFreeImageQuota,
   incrementMediaQuota,
   incrementVoiceTurns,
+  isWelcomeSeen,
   loadChatSessions,
   loadDailyQuota,
   loadFreeImageQuota,
@@ -65,6 +66,7 @@ import {
   loadLocalMetrics,
   loadMediaQuota,
   loadPrefs,
+  loadStoredUserSession,
   loadVoiceQuota,
   recordErrorMetric,
   recordMessageMetric,
@@ -78,6 +80,8 @@ import {
   saveChatSessions,
   saveLastMessageSentAt,
   savePrefs,
+  saveStoredUserSession,
+  setWelcomeSeen,
 } from './lib/storage';
 import {
   COOLDOWN_SECONDS,
@@ -112,6 +116,8 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { SettingsModal } from './components/SettingsModal';
 import { DeveloperRoomModal } from './components/DeveloperRoomModal';
 import { BiometricGate } from './components/BiometricGate';
+import { WelcomeScreen } from './components/WelcomeScreen';
+import { CinematicWelcomeIntro } from './components/CinematicWelcomeIntro';
 
 const CONFIG_OVERRIDE_KEY = 'nova_chat_config_override_v3';
 const UPDATES_OVERRIDE_KEY = 'nova_chat_updates_override_v2';
@@ -209,13 +215,19 @@ export default function App() {
     return rem > 0 ? rem : 0;
   });
 
-  // Account session
-  const [userSession, setUserSession] = useState<UserSession | null>({
-    mode: 'guest',
-    id: 'guest-local',
-    name: 'Guest',
-    provider: 'guest',
+  // Account session & First-run Welcome
+  const [userSession, setUserSession] = useState<UserSession | null>(() => {
+    const saved = loadStoredUserSession();
+    if (saved) return saved;
+    return {
+      mode: 'guest',
+      id: 'guest-local',
+      name: 'Guest',
+      provider: 'guest',
+    };
   });
+  const [showWelcome, setShowWelcome] = useState<boolean>(() => !isWelcomeSeen());
+  const [cinematicIntroSession, setCinematicIntroSession] = useState<UserSession | null>(null);
   const [oauthAvailable, setOauthAvailable] = useState(false);
   const [callbackUrl, setCallbackUrl] = useState('');
 
@@ -1276,18 +1288,42 @@ export default function App() {
     }
   };
 
+  const handleContinueAsGuest = () => {
+    const guest: UserSession = {
+      mode: 'guest',
+      id: 'guest-local',
+      name: 'Guest',
+      provider: 'guest',
+    };
+    setUserSession(guest);
+    saveStoredUserSession(guest);
+    setWelcomeSeen(true);
+    setShowWelcome(false);
+    setCinematicIntroSession(guest);
+  };
+
+  const handleGoogleSignInSuccess = (session: UserSession) => {
+    setUserSession(session);
+    saveStoredUserSession(session);
+    setWelcomeSeen(true);
+    setShowWelcome(false);
+    setCinematicIntroSession(session);
+  };
+
   const handleSignOut = async () => {
     if (userSession?.mode === 'oauth') {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(
         () => undefined,
       );
     }
-    setUserSession({
+    const guest: UserSession = {
       mode: 'guest',
       id: 'guest-local',
       name: 'Guest',
       provider: 'guest',
-    });
+    };
+    setUserSession(guest);
+    saveStoredUserSession(guest);
   };
 
   const suggestions = [
@@ -1306,6 +1342,27 @@ export default function App() {
     <div className="flex h-[100dvh] w-full overflow-hidden bg-[#0B0D10] text-[#E8EAED]">
       {isAppLocked && (
         <BiometricGate t={t} onUnlocked={() => setIsAppLocked(false)} />
+      )}
+
+      {showWelcome && !isAppLocked && (
+        <WelcomeScreen
+          t={t}
+          isRtl={isRtl}
+          currentLanguage={language}
+          onChangeLanguage={handleChangeLanguage}
+          onContinueAsGuest={handleContinueAsGuest}
+          onGoogleSignInSuccess={handleGoogleSignInSuccess}
+        />
+      )}
+
+      {cinematicIntroSession && !isAppLocked && (
+        <CinematicWelcomeIntro
+          userSession={cinematicIntroSession}
+          language={language}
+          isRtl={isRtl}
+          t={t}
+          onComplete={() => setCinematicIntroSession(null)}
+        />
       )}
 
       <Sidebar
@@ -2012,14 +2069,7 @@ export default function App() {
         oauthAvailable={oauthAvailable}
         callbackUrl={callbackUrl}
         onOAuthConnected={refreshAuthStatus}
-        onContinueGuest={() =>
-          setUserSession({
-            mode: 'guest',
-            id: 'guest-local',
-            name: 'Guest',
-            provider: 'guest',
-          })
-        }
+        onContinueGuest={handleContinueAsGuest}
         onSignOut={handleSignOut}
         updates={updates}
         onClearHistory={handleClearHistory}

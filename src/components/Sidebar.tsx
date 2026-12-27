@@ -216,7 +216,11 @@ export function Sidebar({
               {!userSession || userSession.mode === 'guest' ? t.guestLabel : userSession.name}
             </div>
             <div className="truncate text-[11px] text-[#6E7681]">
-              {userSession?.mode === 'oauth' ? 'GitHub OAuth' : t.localSession}
+              {userSession?.provider === 'google'
+                ? 'Google'
+                : userSession?.mode === 'oauth'
+                ? 'GitHub OAuth'
+                : t.localSession}
             </div>
           </div>
         </button>

@@ -66,9 +66,9 @@ interface DeveloperRoomModalProps {
 type DevTab = 'analytics' | 'logs' | 'controls' | 'updates' | 'face';
 
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes < 1024) return `${bytes} بايت`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} ك.ب`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} م.ب`;
 }
 
 export function DeveloperRoomModal({
@@ -113,8 +113,8 @@ export function DeveloperRoomModal({
   const [draftConfig, setDraftConfig] = useState<PublicSystemConfig>(systemConfig);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [pushVersion, setPushVersion] = useState('1.2.1');
-  const [pushTitle, setPushTitle] = useState('Configuration Update');
-  const [pushNotes, setPushNotes] = useState('Applied live Developer Room updates.');
+  const [pushTitle, setPushTitle] = useState('تحديث مباشر للنظام');
+  const [pushNotes, setPushNotes] = useState('تم تطبيق تحديثات جديدة وإصلاحات من غرفة المطور.');
   const [expandedChatId, setExpandedChatId] = useState<string | null>(null);
   const [resetPinInput, setResetPinInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -130,7 +130,7 @@ export function DeveloperRoomModal({
   const startCamera = async () => {
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Camera API unavailable on this device. Use Master Setup PIN instead.');
+      setCameraError('واجهة الكاميرا غير مدعومة على هذا الجهاز. استخدم رمز PIN الرئيسي بدلاً من ذلك.');
       setAuthMode('pin');
       return;
     }
@@ -148,7 +148,7 @@ export function DeveloperRoomModal({
       setCameraActive(true);
     } catch {
       setCameraError(
-        'Camera access denied or unavailable in this browser frame. You can use your Master Setup PIN.',
+        'تم رفض الإذن للوصول إلى الكاميرا أو أنها غير متاحة. يمكنك استخدام رمز PIN الرئيسي.',
       );
       if (vault) setAuthMode('pin');
     }
@@ -202,11 +202,11 @@ export function DeveloperRoomModal({
     setAuthMessage(null);
     setAuthOk(false);
     if (pinInput.trim().length < 6) {
-      setAuthMessage('Create a Master Setup PIN of at least 6 characters first.');
+      setAuthMessage('يرجى تعيين رمز PIN رئيسي مكون من 6 خانات على الأقل.');
       return;
     }
     if (pinInput.trim() !== pinConfirm.trim()) {
-      setAuthMessage('Master Setup PIN entries do not match.');
+      setAuthMessage('رمزا PIN المدخلان غير متطابقين.');
       return;
     }
 
@@ -242,7 +242,7 @@ export function DeveloperRoomModal({
   // Subsequent Live Face Verification
   const handleVerifyFace = () => {
     if (!vault || !videoRef.current || !cameraActive) {
-      setAuthMessage('Start the camera or verify using your Master Setup PIN.');
+      setAuthMessage('قم بتشغيل الكاميرا أو تحقق باستخدام رمز PIN الرئيسي.');
       return;
     }
     setBusy(true);
@@ -255,13 +255,13 @@ export function DeveloperRoomModal({
       if (similarity >= FACE_MATCH_THRESHOLD) {
         markFaceVerified();
         setAuthOk(true);
-        setAuthMessage(`Face verified (${pct}% match). Unlocking...`);
+        setAuthMessage(`تم التحقق من الوجه بنجاح (تطابق ${pct}%). جاري فتح الغرفة...`);
         stopCamera();
         window.setTimeout(() => setUnlocked(true), 450);
       } else {
         setAuthOk(false);
         setAuthMessage(
-          `Face similarity ${pct}% is below threshold (${Math.round(FACE_MATCH_THRESHOLD * 100)}%). Center your face in good lighting or use your Master PIN.`,
+          `نسبة تطابق الوجه ${pct}% أقل من الحد المطلوب (${Math.round(FACE_MATCH_THRESHOLD * 100)}%). يرجى التواجد في إضاءة جيدة أو استخدام رمز PIN الرئيسي.`,
         );
       }
     } finally {
@@ -283,7 +283,7 @@ export function DeveloperRoomModal({
         setUnlocked(true);
       } else {
         setAuthOk(false);
-        setAuthMessage('Incorrect Master Setup PIN.');
+        setAuthMessage('رمز PIN الرئيسي غير صحيح.');
       }
     } finally {
       setBusy(false);
@@ -295,20 +295,20 @@ export function DeveloperRoomModal({
     const newEntry: UpdateLogEntry = {
       id: `upd-${Date.now()}`,
       version: pushVersion.trim() || '1.2.1',
-      title: pushTitle.trim() || 'Live App Update',
-      notes: pushNotes.trim() || 'Configuration pushed from Developer Room.',
+      title: pushTitle.trim() || 'تحديث مباشر للنظام',
+      notes: pushNotes.trim() || 'تم نشر إعدادات جديدة من غرفة المطور.',
       category: 'feature',
       published: true,
       createdAt: new Date().toISOString(),
     };
     const nextUpdates = [newEntry, ...updates];
     onConfigUpdated(draftConfig, nextUpdates);
-    setActionFeedback(`Update v${newEntry.version} pushed live across Nova Chat.`);
+    setActionFeedback(`تم نشر التحديث v${newEntry.version} بنجاح عبر كافة أرجاء Nova Chat.`);
   };
 
   const handleSaveConfig = () => {
     onConfigUpdated(draftConfig, updates);
-    setActionFeedback('Configuration updated live (maintenance mode & daily limit synced).');
+    setActionFeedback('تم حفظ الإعدادات وتطبيقها مباشرة (تمت مزامنة وضع الصيانة والحدود).');
   };
 
   const handleExportJson = () => {
@@ -322,7 +322,7 @@ export function DeveloperRoomModal({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    setActionFeedback('Full app backup JSON exported.');
+    setActionFeedback('تم تصدير ملف النسخة الاحتياطية الكاملة (JSON) بنجاح.');
   };
 
   const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -333,9 +333,9 @@ export function DeveloperRoomModal({
       const res = importFullAppBackup(String(reader.result || ''));
       if (res.ok) {
         onReloadFromBackup();
-        setActionFeedback(`Imported ${res.keysImported} data records successfully.`);
+        setActionFeedback(`تم استيراد ${res.keysImported} سجل بيانات بنجاح.`);
       } else {
-        setActionFeedback(res.error || 'Import failed.');
+        setActionFeedback(res.error || 'فشل استيراد البيانات.');
       }
     };
     reader.readAsText(file);
@@ -345,7 +345,7 @@ export function DeveloperRoomModal({
   const handleResetFaceVault = async () => {
     const ok = await verifyMasterPin(resetPinInput);
     if (!ok) {
-      setActionFeedback('Enter the valid Master Setup PIN to reset Face Verification.');
+      setActionFeedback('أدخل رمز PIN الرئيسي الصحيح لإعادة ضبط قفل الوجه.');
       return;
     }
     clearFaceVault();
@@ -353,7 +353,7 @@ export function DeveloperRoomModal({
     setResetPinInput('');
     setUnlocked(false);
     setActionFeedback(null);
-    setAuthMessage('Face reference cleared. Complete setup to enroll a new face.');
+    setAuthMessage('تم مسح بيانات الوجه المرجعية. أكمل الإعداد لتسجيل وجه جديد.');
     void startCamera();
   };
 
@@ -364,19 +364,19 @@ export function DeveloperRoomModal({
       : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm" dir="rtl">
       <div
         className="flex h-[min(740px,92vh)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0F1217] shadow-2xl"
         role="dialog"
         aria-modal="true"
-        aria-label="Developer Room"
+        aria-label="غرفة المطور"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
           <div className="flex items-center gap-2.5">
             <ScanFace className="h-4 w-4 text-[#8AB4F8]" />
             <h2 className="font-display text-base font-semibold text-white">
-              Developer Room · Rayan Samah
+              غرفة المطور · Rayan Samah
             </h2>
           </div>
           <div className="flex items-center gap-2">
@@ -390,13 +390,13 @@ export function DeveloperRoomModal({
                 className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-[#9AA0A6] hover:bg-white/[0.06] hover:text-white cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span>Lock</span>
+                <span>قفل</span>
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close developer room"
+              aria-label="إغلاق غرفة المطور"
               className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9AA0A6] hover:bg-white/[0.08] hover:text-white cursor-pointer"
             >
               <X className="h-4 w-4" />
@@ -410,12 +410,12 @@ export function DeveloperRoomModal({
             <div className="w-full max-w-md space-y-5">
               <div className="text-center">
                 <h3 className="font-display text-xl font-semibold text-white">
-                  {vault ? 'Live Face Verification' : 'Set Up Developer Face Lock'}
+                  {vault ? 'التحقق المباشر من الوجه' : 'إعداد قفل الوجه للمطور'}
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#9AA0A6]">
                   {vault
-                    ? 'Center your face inside the oval frame to unlock the Developer Room.'
-                    : 'Capture your reference face photo and protect it with a Master Setup PIN so nobody else can overwrite it.'}
+                    ? 'وجّه وجهك داخل الإطار البيضاوي لفتح غرفة المطور بأمان.'
+                    : 'التقط صورة مرجعية لوجهك واحمِها برمز PIN رئيسي لمنع أي شخص آخر من تعديلها.'}
                 </p>
               </div>
 
@@ -432,14 +432,14 @@ export function DeveloperRoomModal({
                   {!cameraActive && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[#0B0D10]/92 p-4 text-center text-xs text-[#9AA0A6]">
                       <Camera className="h-7 w-7 text-[#6E7681]" />
-                      <span className="leading-snug">{cameraError || 'Starting camera...'}</span>
+                      <span className="leading-snug">{cameraError || 'جاري تشغيل الكاميرا...'}</span>
                       {cameraError && (
                         <button
                           type="button"
                           onClick={() => void startCamera()}
                           className="rounded-lg border border-white/[0.15] bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-white hover:bg-white/[0.12] cursor-pointer"
                         >
-                          Retry Camera
+                          إعادة محاولة الكاميرا
                         </button>
                       )}
                     </div>
@@ -453,7 +453,7 @@ export function DeveloperRoomModal({
 
               {matchScore !== null && authMode === 'face' && (
                 <div className="text-center font-mono text-xs tabular-nums text-[#C4C9D0]">
-                  Match score: {matchScore}% (threshold {Math.round(FACE_MATCH_THRESHOLD * 100)}%)
+                  نسبة التطابق: {matchScore}% (الحد الأدنى المطلوب {Math.round(FACE_MATCH_THRESHOLD * 100)}%)
                 </div>
               )}
 
@@ -465,14 +465,14 @@ export function DeveloperRoomModal({
                       type="password"
                       value={pinInput}
                       onChange={(e) => setPinInput(e.target.value)}
-                      placeholder="Master Setup PIN (6+ chars)"
+                      placeholder="رمز PIN الرئيسي (6+ خانات)"
                       className="rounded-xl border border-white/[0.1] bg-[#0B0D10] px-3.5 py-2.5 text-sm text-white placeholder:text-[#6E7681] focus:border-[#8AB4F8] focus:outline-none"
                     />
                     <input
                       type="password"
                       value={pinConfirm}
                       onChange={(e) => setPinConfirm(e.target.value)}
-                      placeholder="Confirm PIN"
+                      placeholder="تأكيد رمز PIN"
                       className="rounded-xl border border-white/[0.1] bg-[#0B0D10] px-3.5 py-2.5 text-sm text-white placeholder:text-[#6E7681] focus:border-[#8AB4F8] focus:outline-none"
                     />
                   </div>
@@ -484,7 +484,7 @@ export function DeveloperRoomModal({
                   >
                     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
                     <span>
-                      {cameraActive ? 'Capture Face & Save Lock' : 'Save Master PIN Lock'}
+                      {cameraActive ? 'التقاط الوجه وحفظ القفل' : 'حفظ قفل رمز PIN الرئيسي'}
                     </span>
                   </button>
                 </div>
@@ -497,7 +497,7 @@ export function DeveloperRoomModal({
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#8AB4F8] px-4 py-2.5 text-sm font-semibold text-[#0B0D10] hover:bg-[#A6C7FA] disabled:opacity-50 cursor-pointer"
                   >
                     <ScanFace className="h-4 w-4" />
-                    <span>Verify Face & Unlock</span>
+                    <span>التحقق من الوجه وفتح الغرفة</span>
                   </button>
                   <button
                     type="button"
@@ -507,7 +507,7 @@ export function DeveloperRoomModal({
                     }}
                     className="w-full py-1.5 text-xs text-[#9AA0A6] underline underline-offset-4 hover:text-white cursor-pointer"
                   >
-                    Use Master Setup PIN instead
+                    استخدام رمز PIN الرئيسي بدلاً من ذلك
                   </button>
                 </div>
               ) : (
@@ -516,7 +516,7 @@ export function DeveloperRoomModal({
                     type="password"
                     value={pinInput}
                     onChange={(e) => setPinInput(e.target.value)}
-                    placeholder="Enter Master Setup PIN"
+                    placeholder="أدخل رمز PIN الرئيسي"
                     autoFocus
                     className="w-full rounded-xl border border-white/[0.1] bg-[#0B0D10] px-3.5 py-2.5 text-sm text-white placeholder:text-[#6E7681] focus:border-[#8AB4F8] focus:outline-none"
                     required
@@ -527,7 +527,7 @@ export function DeveloperRoomModal({
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#8AB4F8] px-4 py-2.5 text-sm font-semibold text-[#0B0D10] hover:bg-[#A6C7FA] disabled:opacity-50 cursor-pointer"
                   >
                     <Lock className="h-4 w-4" />
-                    <span>Unlock with PIN</span>
+                    <span>فتح الغرفة برمز PIN</span>
                   </button>
                   <button
                     type="button"
@@ -539,7 +539,7 @@ export function DeveloperRoomModal({
                     }}
                     className="w-full py-1.5 text-xs text-[#9AA0A6] underline underline-offset-4 hover:text-white cursor-pointer"
                   >
-                    Switch back to live camera
+                    الرجوع إلى الكاميرا المباشرة
                   </button>
                 </form>
               )}
@@ -560,13 +560,13 @@ export function DeveloperRoomModal({
         ) : (
           /* AUTHENTICATED DEVELOPER ROOM DASHBOARD */
           <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-            <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/[0.08] p-2.5 sm:w-48 sm:flex-col sm:border-e sm:border-b-0">
+            <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/[0.08] p-2.5 sm:w-48 sm:flex-col sm:border-s sm:border-b-0">
               {[
-                { id: 'analytics' as DevTab, label: 'Analytics', icon: Activity },
-                { id: 'logs' as DevTab, label: 'Chat Logs', icon: MessageSquare },
-                { id: 'controls' as DevTab, label: 'Controls', icon: SlidersHorizontal },
-                { id: 'updates' as DevTab, label: 'Push Update', icon: Sparkles },
-                { id: 'face' as DevTab, label: 'Face Lock', icon: KeyRound },
+                { id: 'analytics' as DevTab, label: 'الإحصائيات المباشرة', icon: Activity },
+                { id: 'logs' as DevTab, label: 'سجل المحادثات', icon: MessageSquare },
+                { id: 'controls' as DevTab, label: 'التحكم والإعدادات', icon: SlidersHorizontal },
+                { id: 'updates' as DevTab, label: 'نشر تحديث', icon: Sparkles },
+                { id: 'face' as DevTab, label: 'قفل الوجه و PIN', icon: KeyRound },
               ].map((item) => {
                 const Icon = item.icon;
                 const active = tab === item.id;
@@ -604,28 +604,28 @@ export function DeveloperRoomModal({
                 <div className="space-y-6">
                   <div>
                     <h3 className="font-display text-base font-semibold text-white">
-                      Real-Time App Analytics
+                      إحصائيات التطبيق المباشرة
                     </h3>
                     <p className="mt-1 text-xs text-[#9AA0A6]">
-                      Live telemetry, active API status, quota usage, and storage footprint.
+                      القياسات الحية، حالة الـ API النشط، استهلاك الحصة اليومية، والمساحة التخزينية المستخدمة.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     {[
-                      { label: 'Total Messages', value: localMetrics.totalMessagesSent },
+                      { label: 'إجمالي الرسائل', value: localMetrics.totalMessagesSent },
                       {
-                        label: 'Daily Quota',
+                        label: 'الحصة اليومية',
                         value: isUnlimited
-                          ? 'Unlimited'
+                          ? 'غير محدود'
                           : `${Math.max(0, dailyLimit - dailyUsed)}/${dailyLimit}`,
                       },
-                      { label: 'Saved Chats', value: sessions.length },
-                      { label: 'Images Created', value: imageCount || localMetrics.totalImagesGenerated },
-                      { label: 'Avg Latency', value: avgLatency ? `${avgLatency}ms` : '—' },
-                      { label: 'API Key Mode', value: hasOwnApiKey ? 'Custom Key' : 'Built-In' },
-                      { label: 'Storage Used', value: formatBytes(storageUsage.totalBytes) },
-                      { label: 'Errors Logged', value: localMetrics.totalErrors },
+                      { label: 'المحادثات المحفوظة', value: sessions.length },
+                      { label: 'الصور المُنشأة', value: imageCount || localMetrics.totalImagesGenerated },
+                      { label: 'متوسط سرعة الرد', value: avgLatency ? `${avgLatency} مللي ثانية` : '—' },
+                      { label: 'وضع مفتاح API', value: hasOwnApiKey ? 'مفتاح خاص' : 'المفتاح المدمج' },
+                      { label: 'المساحة المستخدمة', value: formatBytes(storageUsage.totalBytes) },
+                      { label: 'الأخطاء المسجلة', value: localMetrics.totalErrors },
                     ].map((s) => (
                       <div key={s.label} className="rounded-xl border border-white/[0.07] bg-[#141820] p-3.5">
                         <div className="text-[11.5px] text-[#9AA0A6]">{s.label}</div>
@@ -638,17 +638,17 @@ export function DeveloperRoomModal({
 
                   <div className="divide-y divide-white/[0.07] rounded-xl border border-white/[0.07] bg-[#141820] text-xs">
                     <div className="flex items-center justify-between px-4 py-3">
-                      <span className="text-[#9AA0A6]">Active Provider</span>
+                      <span className="text-[#9AA0A6]">المزوّد النشط</span>
                       <span className="font-medium text-white capitalize">{activeProvider}</span>
                     </div>
                     <div className="flex items-center justify-between px-4 py-3">
-                      <span className="text-[#9AA0A6]">Selected Model</span>
-                      <span className="font-mono text-[#8AB4F8]">{activeModel}</span>
+                      <span className="text-[#9AA0A6]">النموذج المحدد</span>
+                      <span className="font-mono text-[#8AB4F8]" dir="ltr">{activeModel}</span>
                     </div>
                     <div className="flex items-center justify-between px-4 py-3">
-                      <span className="text-[#9AA0A6]">Maintenance Mode</span>
-                      <span className={systemConfig.maintenanceMode ? 'text-amber-400' : 'text-emerald-400'}>
-                        {systemConfig.maintenanceMode ? 'Enabled' : 'Disabled'}
+                      <span className="text-[#9AA0A6]">وضع الصيانة</span>
+                      <span className={systemConfig.maintenanceMode ? 'text-amber-400 font-medium' : 'text-emerald-400 font-medium'}>
+                        {systemConfig.maintenanceMode ? 'مفعّل (المحادثات متوقفة)' : 'معطّل (الخدمة تعمل طبيعياً)'}
                       </span>
                     </div>
                   </div>
@@ -659,10 +659,10 @@ export function DeveloperRoomModal({
               {tab === 'logs' && (
                 <div className="space-y-4">
                   <h3 className="font-display text-base font-semibold text-white">
-                    Chat History Logs ({sessions.length})
+                    سجل المحادثات المباشر ({sessions.length})
                   </h3>
                   {sessions.length === 0 ? (
-                    <p className="text-sm text-[#6E7681]">No chat logs recorded yet.</p>
+                    <p className="text-sm text-[#6E7681]">لا توجد سجلات محادثات محفوظة حتى الآن.</p>
                   ) : (
                     <div className="space-y-2">
                       {sessions.map((s) => {
@@ -682,11 +682,11 @@ export function DeveloperRoomModal({
                                   {s.title}
                                 </div>
                                 <div className="text-[11px] text-[#6E7681] tabular-nums">
-                                  {s.messages.length} msgs · {new Date(s.updatedAt).toLocaleString()}
+                                  {s.messages.length} رسائل · {new Date(s.updatedAt).toLocaleString('ar-EG')}
                                 </div>
                               </div>
-                              <span className="text-xs text-[#8AB4F8] shrink-0">
-                                {expanded ? 'Hide' : 'Inspect'}
+                              <span className="text-xs text-[#8AB4F8] shrink-0 font-medium">
+                                {expanded ? 'إخفاء التفاصيل' : 'معاينة السجل'}
                               </span>
                             </button>
                             {expanded && (
@@ -694,10 +694,10 @@ export function DeveloperRoomModal({
                                 {s.messages.map((m) => (
                                   <div key={m.id} className="space-y-0.5">
                                     <div className="font-mono text-[10.5px] uppercase text-[#6E7681]">
-                                      {m.role} {m.model ? `· ${m.model}` : ''}
+                                      {m.role === 'user' ? 'المستخدم' : 'المساعد'} {m.model ? `· ${m.model}` : ''}
                                     </div>
                                     <div className="text-[#C4C9D0] whitespace-pre-wrap line-clamp-4">
-                                      {m.error ? `[ERROR ${m.error.code}] ${m.error.message}` : m.content}
+                                      {m.error ? `[خطأ ${m.error.code}] ${m.error.message}` : m.content}
                                     </div>
                                   </div>
                                 ))}
@@ -717,7 +717,7 @@ export function DeveloperRoomModal({
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[#9AA0A6]">
-                        Daily Chat Message Limit
+                        الحد اليومي لرسائل الدردشة (لكل مستخدم)
                       </label>
                       <input
                         type="number"
@@ -735,7 +735,7 @@ export function DeveloperRoomModal({
                     </div>
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[#9AA0A6]">
-                        Default Provider
+                        المزوّد الافتراضي
                       </label>
                       <select
                         value={draftConfig.defaultProvider}
@@ -756,7 +756,7 @@ export function DeveloperRoomModal({
                     </div>
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[#9AA0A6]">
-                        Daily Live Talk Turns
+                        الحد اليومي لجولات التحدث المباشر (صوت)
                       </label>
                       <input
                         type="number"
@@ -774,7 +774,7 @@ export function DeveloperRoomModal({
                     </div>
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[#9AA0A6]">
-                        Daily Live Talk Seconds
+                        الحد اليومي لثواني التحدث المباشر
                       </label>
                       <input
                         type="number"
@@ -792,7 +792,7 @@ export function DeveloperRoomModal({
                     </div>
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[#9AA0A6]">
-                        Daily Media Limit (Photos / Files / Camera)
+                        حد الوسائط اليومي (صور / ملفات / تصوير كاميرا)
                       </label>
                       <input
                         type="number"
@@ -820,7 +820,7 @@ export function DeveloperRoomModal({
                         }
                         className="rounded accent-[#8AB4F8]"
                       />
-                      <span>Enable Image Generation Feature Flag (optional Pollinations mode)</span>
+                      <span>تفعيل ميزة إنشاء الصور (وضع Pollinations الاختياري)</span>
                     </label>
 
                     <label className="flex items-center gap-2.5 text-sm text-[#E8EAED] cursor-pointer">
@@ -832,7 +832,7 @@ export function DeveloperRoomModal({
                         }
                         className="rounded accent-[#8AB4F8]"
                       />
-                      <span>Enable Maintenance Mode (pauses new messages)</span>
+                      <span>تفعيل وضع الصيانة (إيقاف إرسال الرسائل الجديدة مؤقتاً لجميع المستخدمين)</span>
                     </label>
                   </div>
 
@@ -843,19 +843,19 @@ export function DeveloperRoomModal({
                       className="inline-flex items-center gap-1.5 rounded-xl bg-[#8AB4F8] px-4 py-2 text-xs font-semibold text-[#0B0D10] hover:bg-[#A6C7FA] cursor-pointer"
                     >
                       <Check className="h-3.5 w-3.5" />
-                      <span>Save Configuration</span>
+                      <span>حفظ الإعدادات</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => {
                         onResetLocalQuota();
-                        setActionFeedback('Daily chat, voice, and image counters reset.');
+                        setActionFeedback('تمت إعادة تعيين عدادات المحادثة والصوت والصور اليومية.');
                       }}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white hover:bg-white/[0.09] cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
-                      <span>Reset Message Counters</span>
+                      <span>إعادة تعيين عدادات الرسائل</span>
                     </button>
 
                     <button
@@ -863,17 +863,17 @@ export function DeveloperRoomModal({
                       onClick={() => {
                         clearNonEssentialCache();
                         onResetLocalMetrics();
-                        setActionFeedback('Cache & telemetry cleared.');
+                        setActionFeedback('تم مسح الذاكرة المؤقتة وبيانات التيليميتري بنجاح.');
                       }}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white hover:bg-white/[0.09] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      <span>Clear Cache</span>
+                      <span>مسح الذاكرة المؤقتة</span>
                     </button>
                   </div>
 
                   <div className="border-t border-white/[0.08] pt-5 space-y-3">
-                    <h4 className="text-xs font-semibold text-white">Full App Data (JSON)</h4>
+                    <h4 className="text-xs font-semibold text-white">بيانات التطبيق الكاملة (نسخة احتياطية JSON)</h4>
                     <div className="flex flex-wrap gap-2.5">
                       <button
                         type="button"
@@ -881,7 +881,7 @@ export function DeveloperRoomModal({
                         className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white hover:bg-white/[0.09] cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        <span>Export Data (JSON)</span>
+                        <span>تصدير البيانات (JSON)</span>
                       </button>
 
                       <button
@@ -890,7 +890,7 @@ export function DeveloperRoomModal({
                         className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white hover:bg-white/[0.09] cursor-pointer"
                       >
                         <Upload className="h-3.5 w-3.5" />
-                        <span>Import Data (JSON)</span>
+                        <span>استيراد البيانات (JSON)</span>
                       </button>
                       <input
                         ref={fileInputRef}
@@ -909,10 +909,10 @@ export function DeveloperRoomModal({
                 <div className="space-y-4">
                   <div>
                     <h3 className="font-display text-base font-semibold text-white">
-                      App Update / Push Update
+                      نشر تحديث فوري للتطبيق
                     </h3>
                     <p className="mt-1 text-xs text-[#9AA0A6]">
-                      Publish an instant update entry visible in Settings &gt; Updates.
+                      انشر إشعار تحديث يظهر فوراً لجميع المستخدمين في قائمة الإعدادات &gt; سجل التحديثات.
                     </p>
                   </div>
 
@@ -922,14 +922,14 @@ export function DeveloperRoomModal({
                         type="text"
                         value={pushVersion}
                         onChange={(e) => setPushVersion(e.target.value)}
-                        placeholder="Version (1.2.1)"
+                        placeholder="رقم الإصدار (مثال: 1.2.1)"
                         className="rounded-lg border border-white/[0.1] bg-[#0B0D10] px-3 py-2 font-mono text-xs text-white focus:border-[#8AB4F8] focus:outline-none"
                       />
                       <input
                         type="text"
                         value={pushTitle}
                         onChange={(e) => setPushTitle(e.target.value)}
-                        placeholder="Update title"
+                        placeholder="عنوان التحديث"
                         className="rounded-lg border border-white/[0.1] bg-[#0B0D10] px-3 py-2 text-xs text-white focus:border-[#8AB4F8] focus:outline-none"
                       />
                     </div>
@@ -937,7 +937,7 @@ export function DeveloperRoomModal({
                       rows={3}
                       value={pushNotes}
                       onChange={(e) => setPushNotes(e.target.value)}
-                      placeholder="Release notes..."
+                      placeholder="تفاصيل وملاحظات التحديث الجديد..."
                       className="w-full resize-none rounded-lg border border-white/[0.1] bg-[#0B0D10] px-3 py-2 text-xs text-white focus:border-[#8AB4F8] focus:outline-none"
                     />
                     <button
@@ -946,7 +946,7 @@ export function DeveloperRoomModal({
                       className="inline-flex items-center gap-1.5 rounded-xl bg-[#8AB4F8] px-4 py-2 text-xs font-semibold text-[#0B0D10] hover:bg-[#A6C7FA] cursor-pointer"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
-                      <span>App Update / Push Update</span>
+                      <span>نشر التحديث الآن</span>
                     </button>
                   </div>
                 </div>
@@ -956,23 +956,23 @@ export function DeveloperRoomModal({
               {tab === 'face' && (
                 <div className="space-y-4">
                   <h3 className="font-display text-base font-semibold text-white">
-                    Reference Face & Master PIN
+                    صورة الوجه المرجعية ورمز PIN الرئيسي
                   </h3>
                   {vault?.referenceThumb && (
                     <div className="flex items-center gap-4 rounded-xl border border-white/[0.08] bg-[#141820] p-4">
                       <img
                         src={vault.referenceThumb}
-                        alt="Developer reference"
+                        alt="وجه المطور المعتمد"
                         className="h-16 w-16 rounded-full object-cover border border-white/15"
                       />
                       <div className="text-xs text-[#9AA0A6] space-y-1">
-                        <div className="font-medium text-white">Enrolled Developer Face</div>
+                        <div className="font-medium text-white">وجه المطور المعتمد والمسجل</div>
                         <div className="tabular-nums">
-                          Enrolled: {new Date(vault.enrolledAt).toLocaleString()}
+                          تاريخ التسجيل: {new Date(vault.enrolledAt).toLocaleString('ar-EG')}
                         </div>
                         {vault.lastVerifiedAt && (
                           <div className="tabular-nums">
-                            Last verified: {new Date(vault.lastVerifiedAt).toLocaleString()}
+                            آخر تحقق ناجح: {new Date(vault.lastVerifiedAt).toLocaleString('ar-EG')}
                           </div>
                         )}
                       </div>
@@ -981,14 +981,14 @@ export function DeveloperRoomModal({
 
                   <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4 space-y-3">
                     <div className="text-xs font-medium text-red-200">
-                      Re-enroll or Reset Face Lock (Master Setup PIN required)
+                      إعادة تسجيل أو مسح قفل الوجه (يتطلب إدخال رمز PIN الرئيسي)
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <input
                         type="password"
                         value={resetPinInput}
                         onChange={(e) => setResetPinInput(e.target.value)}
-                        placeholder="Master Setup PIN"
+                        placeholder="رمز PIN الرئيسي"
                         className="rounded-lg border border-white/[0.1] bg-[#0B0D10] px-3 py-2 text-xs text-white focus:border-red-400 focus:outline-none"
                       />
                       <button
@@ -996,7 +996,7 @@ export function DeveloperRoomModal({
                         onClick={() => void handleResetFaceVault()}
                         className="rounded-lg border border-red-500/30 px-3.5 py-2 text-xs font-medium text-red-300 hover:bg-red-500/15 cursor-pointer"
                       >
-                        Reset Face Reference
+                        إعادة ضبط مرجع الوجه
                       </button>
                     </div>
                   </div>

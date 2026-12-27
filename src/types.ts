@@ -100,7 +100,7 @@ export interface UserSession {
   login?: string;
   email?: string;
   avatarUrl?: string;
-  provider: 'guest' | 'github';
+  provider: 'guest' | 'github' | 'google';
 }
 
 export interface PublicSystemConfig {
