@@ -2620,5 +2620,4 @@ export default function App() {
 }
 
 
-  );
-}
+
