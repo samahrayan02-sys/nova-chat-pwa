@@ -28,6 +28,8 @@ interface SidebarProps {
   onOpenAccount: () => void;
   userSession: UserSession | null;
   hasApiKey: boolean;
+  draftChatIds?: Set<string>;
+  queuedCountByChat?: Record<string, number>;
 }
 
 export function Sidebar({
@@ -45,6 +47,8 @@ export function Sidebar({
   onOpenAccount,
   userSession,
   hasApiKey,
+  draftChatIds,
+  queuedCountByChat,
 }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -53,7 +57,7 @@ export function Sidebar({
   );
 
   const sidebarContent = (
-    <aside className="flex h-full w-[272px] shrink-0 flex-col border-e border-white/[0.08] bg-[#101318]">
+    <aside className="safe-pt safe-pb flex h-full w-[272px] shrink-0 flex-col border-e border-white/[0.08] bg-[#101318]">
       {/* Brand header */}
       <div className="flex items-center justify-between px-4 pt-4 pb-3">
         <button
@@ -125,6 +129,8 @@ export function Sidebar({
           <div className="space-y-0.5">
             {filtered.map((session) => {
               const isActive = activeView === 'chat' && session.id === activeChatId;
+              const hasDraft = draftChatIds?.has(session.id) ?? false;
+              const queuedCount = queuedCountByChat?.[session.id] ?? 0;
               return (
                 <div
                   key={session.id}
@@ -145,6 +151,16 @@ export function Sidebar({
                   >
                     <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[#6E7681]" />
                     <span className="truncate">{session.title}</span>
+                    {queuedCount > 0 && (
+                      <span className="shrink-0 rounded bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 tabular-nums">
+                        {queuedCount}
+                      </span>
+                    )}
+                    {hasDraft && queuedCount === 0 && (
+                      <span className="shrink-0 text-[10px] font-medium text-[#8AB4F8]">
+                        {t.draftSaved}
+                      </span>
+                    )}
                   </button>
                   <button
                     type="button"

@@ -227,9 +227,14 @@ export const CinematicWelcomeIntro: React.FC<CinematicWelcomeIntroProps> = ({
         </p>
 
         {/* Developer attribution note */}
-        <p className="anim-text-2 text-[11px] text-[#5E6368] mt-4 tracking-wider">
-          Developed by Rayan Samah
-        </p>
+        <div className="anim-text-2 mt-4 flex flex-col items-center gap-0.5 text-center">
+          <p className="text-[11px] font-medium text-[#7C8594] tracking-wide">
+            Developed by Rayan Samah | Zynex AI
+          </p>
+          <span className="text-[10px] text-[#525864] tracking-wider uppercase">
+            Independent AI Project
+          </span>
+        </div>
       </div>
 
       {/* Bottom glowing progress beam */}

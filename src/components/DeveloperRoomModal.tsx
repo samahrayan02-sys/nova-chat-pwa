@@ -376,7 +376,7 @@ export function DeveloperRoomModal({
           <div className="flex items-center gap-2.5">
             <ScanFace className="h-4 w-4 text-[#8AB4F8]" />
             <h2 className="font-display text-base font-semibold text-white">
-              غرفة المطور · Rayan Samah
+              غرفة المطور · Rayan Samah | Zynex AI
             </h2>
           </div>
           <div className="flex items-center gap-2">

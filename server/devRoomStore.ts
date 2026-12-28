@@ -60,9 +60,9 @@ const DEFAULT_CONFIG: SystemConfig = {
   dailyVoiceSecondsLimit: Number(process.env['DAILY_VOICE_SECONDS']) || 180,
   dailyMediaLimit: Number(process.env['DAILY_MEDIA_LIMIT']) || 4,
   enableImageGeneration: String(process.env['ENABLE_IMAGE_GENERATION'] ?? 'false').toLowerCase() === 'true',
-  welcomeHeadline: 'What can I help you build today?',
-  welcomeSubtitle: 'Fast AI conversations with Live Talk voice mode in any language.',
-  developerName: 'Rayan Samah',
+  welcomeHeadline: 'How can Nova Chat help you today?',
+  welcomeSubtitle: 'Fast, private AI conversations and voice chat in any language.',
+  developerName: 'Rayan Samah | Zynex AI',
   maintenanceMode: false,
   defaultProvider: 'gemini',
   systemPromptOverride: '',
@@ -139,6 +139,10 @@ function loadState(): PersistedDevState {
         systemConfig: {
           ...DEFAULT_CONFIG,
           ...(raw.systemConfig || {}),
+          developerName:
+            !raw.systemConfig?.developerName || raw.systemConfig.developerName.trim() === 'Rayan Samah'
+              ? DEFAULT_CONFIG.developerName
+              : raw.systemConfig.developerName,
         },
         updates: Array.isArray(raw.updates) ? raw.updates : [...DEFAULT_UPDATES],
         stats: {

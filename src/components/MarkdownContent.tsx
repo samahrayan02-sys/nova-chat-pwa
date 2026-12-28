@@ -64,7 +64,7 @@ function renderInline(text: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   // Matches: `code`, **bold**, *italic*, ~~strike~~, [label](url)
   const tokenRegex =
-    /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*|~~[^~\n]+~~|\[[^\]]+\]\([^)]+\))/g;
+    /(`[^`\n]+`|\*\*[^\s*](?:[^*\n]*?[^\s*])?\*\*|\*[^\s*](?:[^*\n]*?[^\s*])?\*|~~[^\s~](?:[^~\n]*?[^\s~])?~~|\[[^\]]+\]\([^)]+\))/g;
 
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -186,7 +186,7 @@ export function MarkdownContent({
               ? 'mt-4 mb-2 text-lg font-semibold text-white font-display'
               : 'mt-3.5 mb-1.5 text-[15.5px] font-semibold text-[#F1F3F5]';
         blocks.push(
-          <div key={`h-${partIdx}-${i}`} className={cls}>
+          <div key={`h-${partIdx}-${i}`} className={cls} dir="auto">
             {renderInline(headingText)}
           </div>,
         );
@@ -212,9 +212,10 @@ export function MarkdownContent({
           <blockquote
             key={`q-${partIdx}-${i}`}
             className="my-3 rounded-lg bg-white/[0.03] px-4 py-2.5 text-[#C4C9D0] italic border border-white/8"
+            dir="auto"
           >
             {quoteLines.map((ql, idx) => (
-              <p key={idx}>{renderInline(ql)}</p>
+              <p key={idx} dir="auto">{renderInline(ql)}</p>
             ))}
           </blockquote>,
         );
@@ -248,7 +249,7 @@ export function MarkdownContent({
               <thead>
                 <tr className="border-b border-white/10 bg-white/[0.04]">
                   {headers.map((h, idx) => (
-                    <th key={idx} className="px-3.5 py-2.5 text-start font-semibold text-white">
+                    <th key={idx} className="px-3.5 py-2.5 text-start font-semibold text-white" dir="auto">
                       {renderInline(h)}
                     </th>
                   ))}
@@ -258,7 +259,7 @@ export function MarkdownContent({
                 {rows.map((r, rIdx) => (
                   <tr key={rIdx} className="border-b border-white/6 last:border-b-0">
                     {r.map((cell, cIdx) => (
-                      <td key={cIdx} className="px-3.5 py-2 text-[#D2D6DC]">
+                      <td key={cIdx} className="px-3.5 py-2 text-[#D2D6DC]" dir="auto">
                         {renderInline(cell)}
                       </td>
                     ))}
@@ -279,9 +280,9 @@ export function MarkdownContent({
           i += 1;
         }
         blocks.push(
-          <ul key={`ul-${partIdx}-${i}`} className="my-2.5 space-y-1.5 ps-5 list-disc marker:text-[#6E7681]">
+          <ul key={`ul-${partIdx}-${i}`} className="my-2.5 space-y-1.5 ps-5 list-disc marker:text-[#6E7681]" dir="auto">
             {items.map((item, idx) => (
-              <li key={idx} className="leading-[1.68] text-[#E4E7EC]">
+              <li key={idx} className="leading-[1.68] text-[#E4E7EC]" dir="auto">
                 {renderInline(item)}
               </li>
             ))}
@@ -298,9 +299,9 @@ export function MarkdownContent({
           i += 1;
         }
         blocks.push(
-          <ol key={`ol-${partIdx}-${i}`} className="my-2.5 space-y-1.5 ps-5 list-decimal marker:text-[#9AA0A6] tabular-nums">
+          <ol key={`ol-${partIdx}-${i}`} className="my-2.5 space-y-1.5 ps-5 list-decimal marker:text-[#9AA0A6] tabular-nums" dir="auto">
             {items.map((item, idx) => (
-              <li key={idx} className="leading-[1.68] text-[#E4E7EC]">
+              <li key={idx} className="leading-[1.68] text-[#E4E7EC]" dir="auto">
                 {renderInline(item)}
               </li>
             ))}
@@ -320,7 +321,7 @@ export function MarkdownContent({
         i += 1;
       }
       blocks.push(
-        <p key={`p-${partIdx}-${i}`} className="my-2.5 leading-[1.7] text-[#E4E7EC] whitespace-pre-wrap">
+        <p key={`p-${partIdx}-${i}`} className="my-2.5 leading-[1.7] text-[#E4E7EC] whitespace-pre-wrap" dir="auto">
           {renderInline(paraLines.join('\n'))}
         </p>,
       );
@@ -328,7 +329,7 @@ export function MarkdownContent({
   });
 
   return (
-    <div className="min-w-0 break-words text-[15.5px]" dir="auto">
+    <div className="min-w-0 [overflow-wrap:break-word] text-[15.5px]" dir="auto">
       {blocks}
       {isStreaming && <span className="streaming-cursor" aria-hidden="true" />}
     </div>

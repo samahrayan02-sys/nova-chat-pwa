@@ -16,11 +16,12 @@ export class NovaApiError extends Error {
   }
 }
 
-export function buildNovaSystemInstruction(developerName = 'Rayan Samah', overridePrompt = ''): string {
+export function buildNovaSystemInstruction(developerName = 'Rayan Samah | Zynex AI', overridePrompt = ''): string {
   const base = [
-    'You are Nova Chat, a modern, fast, helpful, and thoughtful AI assistant.',
-    `IDENTITY RULE (STRICT): You were created and developed by ${developerName}. Whenever any user asks who made you, who created you, who developed you, or about your creator/developer in ANY language, clearly state that you were developed by ${developerName}.`,
-    'LANGUAGE RULE (STRICT): Regardless of the app interface language, ALWAYS reply automatically in the EXACT same language the user used in their latest message. If they write in Arabic, reply in natural fluent Arabic. If they write in English, reply in English. If they write in French, Japanese, Spanish, Turkish, etc., reply in that language.',
+    'You are Nova Chat, a modern, fast, helpful, and thoughtful AI assistant (an independent AI project).',
+    `IDENTITY RULE (STRICT): You were created and developed by ${developerName} as an independent AI project. Whenever any user asks who made you, who created you, who developed you, or about your creator/developer in ANY language, clearly state that you were developed by ${developerName}.`,
+    'LANGUAGE RULE (STRICT): Regardless of the app interface language, ALWAYS reply automatically in the EXACT same language the user used in their latest message. If they write in Arabic, reply in clear, natural, grammatically sound Arabic. If they write in English, reply in English. If they write in French, Japanese, Spanish, Turkish, etc., reply in that language.',
+    'SPELLING & WORD ACCURACY RULE (STRICT): Proofread every word carefully as you write. Ensure impeccable spelling, accurate Arabic orthography (proper hamza أ/إ/آ/ء, tāʾ marbūṭah ة vs هـ, alif maqṣūrah ى vs ي, and proper spaces between words), and clean grammar. Never output garbled, merged, truncated, or misspelled words.',
     'FORMATTING: Use clean Markdown formatting (headings, bullet lists, bold emphasis, and fenced code blocks with language tags) where helpful. Be clear, direct, and well-structured.',
   ];
   if (overridePrompt.trim()) {
@@ -65,8 +66,7 @@ function classifyHttpError(status: number, bodyText: string): NovaApiError {
   ) {
     return new NovaApiError(
       'INVALID_KEY',
-      parsedMessage ||
-        'Invalid or unauthorized API key. Please check your key in Settings > Secrets.',
+      'عذراً، الخدمة قيد التحديث حالياً وستعود للعمل قريباً. يرجى المحاولة مرة أخرى لاحقاً.',
       status,
     );
   }
@@ -79,15 +79,14 @@ function classifyHttpError(status: number, bodyText: string): NovaApiError {
   ) {
     return new NovaApiError(
       'RATE_LIMIT',
-      parsedMessage ||
-        'Your provider returned a rate limit or quota error. Wait a moment or check your billing quota.',
+      'تشهد الخدمة ضغطاً كبيراً حالياً وجارٍ تحديثها قريباً. يرجى المحاولة مرة أخرى بعد قليل.',
       status,
     );
   }
 
   return new NovaApiError(
     'MODEL_ERROR',
-    parsedMessage || `Provider error (HTTP ${status}). Verify your model name and API key.`,
+    parsedMessage || 'حدث خطأ مؤقت أثناء الاتصال بالخدمة. يرجى المحاولة مرة أخرى لاحقاً.',
     status,
   );
 }
@@ -200,14 +199,11 @@ export async function streamChatCompletion(params: {
   signal?: AbortSignal;
   onToken: (delta: string) => void;
 }): Promise<{ fullText: string; latencyMs: number }> {
-  const { provider, apiKey, model, customBaseUrl, messages, systemInstruction, signal, onToken } = params;
-
-  if (provider !== 'gemini' && !apiKey.trim()) {
-    throw new NovaApiError(
-      'NO_KEY',
-      'No API key saved yet. Add your single API key in Settings > API Key to start chatting.',
-    );
-  }
+  const { apiKey, customBaseUrl, messages, systemInstruction, signal, onToken } = params;
+  const provider: ProviderId =
+    params.provider !== 'gemini' && !apiKey.trim() ? 'gemini' : params.provider;
+  const model =
+    params.provider !== 'gemini' && !apiKey.trim() ? 'gemini-3.5-flash-lite' : params.model;
 
   const start = performance.now();
   const buildEffectiveContent = (m: ChatMessage): string => {
@@ -263,45 +259,54 @@ export async function streamChatCompletion(params: {
     let fullText = '';
 
     try {
+      const processSseLine = (rawLine: string) => {
+        const line = rawLine.trim();
+        if (!line.startsWith('data:')) return;
+        const dataStr = line.slice(5).trim();
+        if (!dataStr || dataStr === '[DONE]') return;
+
+        let parsed: { text?: string; error?: { code?: string; message?: string } };
+        try {
+          parsed = JSON.parse(dataStr) as {
+            text?: string;
+            error?: { code?: string; message?: string };
+          };
+        } catch {
+          return;
+        }
+
+        if (parsed.error?.message) {
+          const errCode =
+            parsed.error.code === 'INVALID_KEY' ||
+            parsed.error.code === 'RATE_LIMIT' ||
+            parsed.error.code === 'NETWORK'
+              ? parsed.error.code
+              : 'MODEL_ERROR';
+          throw new NovaApiError(errCode, parsed.error.message);
+        }
+
+        if (parsed.text) {
+          fullText += parsed.text;
+          onToken(parsed.text);
+        }
+      };
+
       while (true) {
         const { value, done } = await reader.read();
-        if (done) break;
+        if (done) {
+          buffer += decoder.decode();
+          if (buffer.trim()) {
+            for (const remLine of buffer.split('\n')) processSseLine(remLine);
+            buffer = '';
+          }
+          break;
+        }
         buffer += decoder.decode(value, { stream: true });
 
         const lines = buffer.split('\n');
         buffer = lines.pop() ?? '';
 
-        for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line.startsWith('data:')) continue;
-          const dataStr = line.slice(5).trim();
-          if (!dataStr || dataStr === '[DONE]') continue;
-
-          let parsed: { text?: string; error?: { code?: string; message?: string } };
-          try {
-            parsed = JSON.parse(dataStr) as {
-              text?: string;
-              error?: { code?: string; message?: string };
-            };
-          } catch {
-            continue;
-          }
-
-          if (parsed.error?.message) {
-            const errCode =
-              parsed.error.code === 'INVALID_KEY' ||
-              parsed.error.code === 'RATE_LIMIT' ||
-              parsed.error.code === 'NETWORK'
-                ? parsed.error.code
-                : 'MODEL_ERROR';
-            throw new NovaApiError(errCode, parsed.error.message);
-          }
-
-          if (parsed.text) {
-            fullText += parsed.text;
-            onToken(parsed.text);
-          }
-        }
+        for (const rawLine of lines) processSseLine(rawLine);
       }
     } catch (err) {
       if (err instanceof NovaApiError) throw err;
@@ -393,44 +398,53 @@ export async function streamChatCompletion(params: {
   let fullText = '';
 
   try {
+    const processOpenAiLine = (rawLine: string) => {
+      const line = rawLine.trim();
+      if (!line.startsWith('data:')) return;
+      const dataStr = line.slice(5).trim();
+      if (!dataStr || dataStr === '[DONE]') return;
+
+      try {
+        const parsed = JSON.parse(dataStr) as Record<string, unknown>;
+        let delta = '';
+
+        if (provider === 'anthropic') {
+          if (parsed['type'] === 'content_block_delta') {
+            const d = parsed['delta'] as { text?: string } | undefined;
+            delta = d?.text ?? '';
+          }
+        } else {
+          const choices = parsed['choices'] as
+            | Array<{ delta?: { content?: string } }>
+            | undefined;
+          delta = choices?.[0]?.delta?.content ?? '';
+        }
+
+        if (delta) {
+          fullText += delta;
+          onToken(delta);
+        }
+      } catch {
+        // Ignore non-JSON SSE keepalive comments
+      }
+    };
+
     while (true) {
       const { value, done } = await reader.read();
-      if (done) break;
+      if (done) {
+        buffer += decoder.decode();
+        if (buffer.trim()) {
+          for (const remLine of buffer.split('\n')) processOpenAiLine(remLine);
+          buffer = '';
+        }
+        break;
+      }
       buffer += decoder.decode(value, { stream: true });
 
       const lines = buffer.split('\n');
       buffer = lines.pop() ?? '';
 
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line.startsWith('data:')) continue;
-        const dataStr = line.slice(5).trim();
-        if (!dataStr || dataStr === '[DONE]') continue;
-
-        try {
-          const parsed = JSON.parse(dataStr) as Record<string, unknown>;
-          let delta = '';
-
-          if (provider === 'anthropic') {
-            if (parsed['type'] === 'content_block_delta') {
-              const d = parsed['delta'] as { text?: string } | undefined;
-              delta = d?.text ?? '';
-            }
-          } else {
-            const choices = parsed['choices'] as
-              | Array<{ delta?: { content?: string } }>
-              | undefined;
-            delta = choices?.[0]?.delta?.content ?? '';
-          }
-
-          if (delta) {
-            fullText += delta;
-            onToken(delta);
-          }
-        } catch {
-          // Ignore non-JSON SSE keepalive comments
-        }
-      }
+      for (const rawLine of lines) processOpenAiLine(rawLine);
     }
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
@@ -553,16 +567,28 @@ export async function rewriteMessagePositive(params: {
   customBaseUrl?: string;
   text: string;
 }): Promise<string> {
-  const { provider, apiKey, model, customBaseUrl, text } = params;
+  const { apiKey, customBaseUrl, text } = params;
+  const provider: ProviderId =
+    params.provider !== 'gemini' && !apiKey.trim() ? 'gemini' : params.provider;
+  const model =
+    params.provider !== 'gemini' && !apiKey.trim() ? 'gemini-3.5-flash-lite' : params.model;
 
   if (provider === 'gemini') {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (apiKey.trim()) headers['X-User-Gemini-Key'] = apiKey.trim();
-    const resp = await fetch('/api/gemini/rewrite', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ model, text }),
-    });
+    let resp: Response;
+    try {
+      resp = await fetch('/api/gemini/rewrite', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ model, text }),
+      });
+    } catch {
+      throw new NovaApiError(
+        'NETWORK',
+        'Unable to reach the app server. Check your internet connection and try again.',
+      );
+    }
     const raw = await resp.text();
     if (!resp.ok) throw classifyHttpError(resp.status, raw);
     const data = JSON.parse(raw) as { rewritten?: string; message?: string };

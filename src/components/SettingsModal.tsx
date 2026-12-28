@@ -8,10 +8,12 @@ import {
   EyeOff,
   Fingerprint,
   Globe,
+  Info,
   KeyRound,
   Loader2,
   Lock,
   LogOut,
+  Mail,
   Search,
   ShieldCheck,
   Sparkles,
@@ -19,8 +21,14 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { WORLD_LANGUAGES, type TranslationStrings } from '../i18n/languages';
+import { isRtlLanguage, WORLD_LANGUAGES, type TranslationStrings } from '../i18n/languages';
 import { GoogleIcon } from './GoogleSignInModal';
+import { NovaEmblem } from './NovaEmblem';
+import { LegalModal } from './LegalModals';
+import {
+  INDEPENDENT_PROJECT_LABEL,
+  PROJECT_DEVELOPED_BY_LINE,
+} from '../lib/features';
 import { PROVIDER_LIST, PROVIDER_PRESETS } from '../lib/providers';
 import { testProviderConnection } from '../lib/aiClient';
 import {
@@ -129,6 +137,7 @@ export function SettingsModal({
   // OAuth popup state
   const [oauthConnecting, setOauthConnecting] = useState(false);
   const [oauthError, setOauthError] = useState<string | null>(null);
+  const [legalModalType, setLegalModalType] = useState<'terms' | 'privacy' | null>(null);
   const popupRef = useRef<Window | null>(null);
   const pollRef = useRef<number | null>(null);
 
@@ -331,6 +340,7 @@ export function SettingsModal({
     { id: 'security', label: t.tabSecurity, icon: Fingerprint },
     { id: 'account', label: t.tabAccount, icon: User },
     { id: 'updates', label: t.tabUpdates, icon: Sparkles },
+    { id: 'about', label: t.tabAbout, icon: Info },
   ];
 
   const hasOwnKeySaved = Boolean(apiKey.trim() || keyMask);
@@ -569,7 +579,7 @@ export function SettingsModal({
                       <div className="mb-1.5 flex items-center justify-between">
                         <label className="text-xs font-medium text-[#9AA0A6]">
                           {draftProvider === 'gemini'
-                            ? 'Optional Personal Gemini API Key'
+                            ? 'مفتاح Gemini API بديل للمطوّر / الأدمن (اختياري)'
                             : t.singleKeyLabel}
                         </label>
                         <a
@@ -590,9 +600,9 @@ export function SettingsModal({
                           onChange={(e) => setDraftKey(e.target.value)}
                           placeholder={
                             keyMask
-                              ? `Saved: ${keyMask} (paste new key to replace)`
+                              ? `محفوظ حالياً: ${keyMask} (ألصق مفتاحاً جديداً للاستبدال)`
                               : draftProvider === 'gemini'
-                                ? 'AIza... (leave empty to use default 20/day key)'
+                                ? 'AIza... (اتركه فارغاً لاستخدام المفتاح المركزي GEMINI_API_KEY)'
                                 : preset.keyPlaceholder
                           }
                           autoComplete="off"
@@ -873,6 +883,75 @@ export function SettingsModal({
                 )}
               </div>
             )}
+
+            {/* ABOUT TAB */}
+            {tab === 'about' && (
+              <div className="space-y-5">
+                <div className="flex items-center gap-4 rounded-2xl border border-white/[0.08] bg-[#0B0D10] p-4">
+                  <div className="shrink-0 rounded-xl border border-white/[0.1] bg-[#12151B] p-1">
+                    <NovaEmblem size={44} className="rounded-lg" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-base font-semibold text-white">
+                        {t.appName}
+                      </h3>
+                      <span className="rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-[#8AB4F8] tabular-nums">
+                        v{APP_VERSION}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-[#9AA0A6]">
+                      {t.aboutDesc}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Developer Attribution & Independent Project Note */}
+                <div className="rounded-xl border border-white/[0.08] bg-[#0B0D10] p-4 space-y-2">
+                  <div className="text-sm font-semibold text-white">
+                    {PROJECT_DEVELOPED_BY_LINE}
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 rounded-md border border-[#8AB4F8]/20 bg-[#8AB4F8]/10 px-2 py-0.5 text-[11px] font-medium text-[#8AB4F8]">
+                    {INDEPENDENT_PROJECT_LABEL}
+                  </div>
+                  <p className="pt-1 text-xs leading-relaxed text-[#9AA0A6]">
+                    {t.independentProjectNote}
+                  </p>
+                </div>
+
+                {/* Store-Safe Support / Contact Placeholder */}
+                <div className="rounded-xl border border-white/[0.08] bg-[#0B0D10] p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-white">
+                    <Mail className="h-3.5 w-3.5 text-[#8AB4F8]" />
+                    <span>{t.supportContactLabel}</span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[#9AA0A6]" dir="ltr">
+                    {t.supportContactPlaceholder}
+                  </p>
+                </div>
+
+                {/* Legal & Privacy Links */}
+                <div className="space-y-2">
+                  <div className="text-xs font-medium text-[#9AA0A6]">{t.legalSectionLabel}</div>
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setLegalModalType('terms')}
+                      className="rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-white/[0.09] cursor-pointer"
+                    >
+                      {t.termsOfService}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLegalModalType('privacy')}
+                      className="rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-white/[0.09] cursor-pointer"
+                    >
+                      {t.privacyPolicy}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -886,6 +965,7 @@ export function SettingsModal({
             >
               v{APP_VERSION}
             </button>
+            <span className="hidden sm:inline text-[#5E6368]">· {PROJECT_DEVELOPED_BY_LINE}</span>
             {versionTaps >= 3 && (
               <span className="text-[10.5px] text-[#8AB4F8] tabular-nums">
                 {7 - versionTaps}...
@@ -907,6 +987,15 @@ export function SettingsModal({
           </button>
         </div>
       </div>
+
+      {legalModalType && (
+        <LegalModal
+          type={legalModalType}
+          onClose={() => setLegalModalType(null)}
+          t={t}
+          isRtl={isRtlLanguage(language)}
+        />
+      )}
     </div>
   );
 }

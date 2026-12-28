@@ -1,5 +1,6 @@
-/* Nova Chat Service Worker — App Shell Only (NEVER caches API calls or live chat streams) */
-const CACHE_NAME = 'nova-chat-shell-v1';
+/* Nova Chat Service Worker — Offline-First App Shell & Assets (NEVER caches API calls or live streams) */
+const CACHE_NAME = 'nova-chat-shell-v2';
+const FONT_CACHE_NAME = 'nova-chat-fonts-v1';
 const OFFLINE_URL = '/offline.html';
 
 const APP_SHELL_ASSETS = [
@@ -10,6 +11,7 @@ const APP_SHELL_ASSETS = [
   '/icon.svg',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
+  '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png',
 ];
 
@@ -31,12 +33,18 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key !== CACHE_NAME && key !== FONT_CACHE_NAME)
             .map((key) => caches.delete(key)),
         ),
       )
       .then(() => self.clients.claim()),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -49,6 +57,29 @@ self.addEventListener('fetch', (event) => {
   try {
     url = new URL(request.url);
   } catch {
+    return;
+  }
+
+  // Cache Google Fonts stylesheets & font files for reliable offline typography
+  if (
+    url.origin === 'https://fonts.googleapis.com' ||
+    url.origin === 'https://fonts.gstatic.com'
+  ) {
+    event.respondWith(
+      caches.open(FONT_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cached) => {
+          const networkFetch = fetch(request)
+            .then((response) => {
+              if (response && (response.status === 200 || response.type === 'opaque')) {
+                cache.put(request, response.clone()).catch(() => undefined);
+              }
+              return response;
+            })
+            .catch(() => cached || Response.error());
+          return cached || networkFetch;
+        }),
+      ),
+    );
     return;
   }
 
@@ -88,8 +119,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static app shell assets: stale-while-revalidate for fast loading
+  // Static app shell & built Vite assets: stale-while-revalidate
   if (
+    url.pathname.startsWith('/assets/') ||
     /\.(?:js|css|svg|png|jpg|jpeg|webp|woff2?|ico|json)$/.test(url.pathname) ||
     APP_SHELL_ASSETS.includes(url.pathname)
   ) {

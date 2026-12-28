@@ -16,11 +16,15 @@
         background: #0B0D10;
         color: #E8EAED;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        padding: 24px;
+        padding:
+          calc(24px + env(safe-area-inset-top, 0px))
+          calc(20px + env(safe-area-inset-right, 0px))
+          calc(24px + env(safe-area-inset-bottom, 0px))
+          calc(20px + env(safe-area-inset-left, 0px));
         text-align: center;
       }
       .card {
-        max-width: 380px;
+        max-width: 390px;
         width: 100%;
         background: #13161B;
         border: 1px solid rgba(255, 255, 255, 0.1);
@@ -46,15 +50,32 @@
         line-height: 1.6;
         color: #9AA0A6;
       }
-      button {
-        background: #8AB4F8;
-        color: #0B0D10;
-        border: 0;
+      .actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      button, a.btn-secondary {
         border-radius: 12px;
-        padding: 11px 22px;
+        padding: 11px 18px;
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      button.btn-primary {
+        background: #8AB4F8;
+        color: #0B0D10;
+        border: 0;
+      }
+      a.btn-secondary {
+        background: rgba(255, 255, 255, 0.06);
+        color: #E8EAED;
+        border: 1px solid rgba(255, 255, 255, 0.12);
       }
     </style>
   </head>
@@ -62,8 +83,13 @@
     <main class="card">
       <img src="/pwa-192x192.png" alt="Nova Chat" class="icon" />
       <h1>You are offline</h1>
-      <p>Nova Chat needs an internet connection to send messages. Check your connection and try again.</p>
-      <button type="button" onclick="window.location.reload()">Retry</button>
+      <p>
+        You can still browse your locally saved conversations and drafts, or reconnect to send new AI messages.
+      </p>
+      <div class="actions">
+        <a href="/" class="btn-secondary">Saved Chats</a>
+        <button type="button" class="btn-primary" onclick="window.location.reload()">Retry</button>
+      </div>
     </main>
   </body>
 </html>

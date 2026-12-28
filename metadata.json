@@ -1,6 +1,6 @@
 {
   "name": "Nova Chat",
-  "description": "Fast, private AI chat and image generation workspace developed by Rayan Samah.",
+  "description": "Fast, private AI chat and image generation workspace. Developed by Rayan Samah | Zynex AI (Independent AI Project).",
   "requestFramePermissions": ["camera", "microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

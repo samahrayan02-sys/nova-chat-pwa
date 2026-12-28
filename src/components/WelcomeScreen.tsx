@@ -143,8 +143,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </button>
           .
         </p>
-        <p className="mt-2 text-[10px] text-[#42464D]">
-          Developed by Rayan Samah • Nova Chat
+        <p className="mt-2 text-[10px] text-[#525760]">
+          Developed by Rayan Samah | Zynex AI · Independent AI Project
         </p>
       </div>
 

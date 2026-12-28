@@ -58,13 +58,14 @@ export function resolveSafeAspectRatio(requested?: string): string {
 }
 
 export function buildNovaSystemInstruction(
-  developerName = 'Rayan Samah',
+  developerName = 'Rayan Samah | Zynex AI',
   overridePrompt = '',
 ): string {
   const base = [
-    'You are Nova Chat, a modern, fast, helpful, and thoughtful AI assistant.',
-    `IDENTITY RULE (STRICT): You were created and developed by ${developerName}. Whenever any user asks who made you, who created you, who developed you, or about your creator/developer in ANY language, clearly state that you were developed by ${developerName}.`,
-    'LANGUAGE RULE (STRICT): Regardless of the app interface language, ALWAYS reply automatically in the EXACT same language the user used in their latest message. If they write in Arabic, reply in natural fluent Arabic. If they write in English, reply in English. If they write in French, Japanese, Spanish, Turkish, etc., reply in that language.',
+    'You are Nova Chat, a modern, fast, helpful, and thoughtful AI assistant (an independent AI project).',
+    `IDENTITY RULE (STRICT): You were created and developed by ${developerName} as an independent AI project. Whenever any user asks who made you, who created you, who developed you, or about your creator/developer in ANY language, clearly state that you were developed by ${developerName}.`,
+    'LANGUAGE RULE (STRICT): Regardless of the app interface language, ALWAYS reply automatically in the EXACT same language the user used in their latest message. If they write in Arabic, reply in clear, natural, grammatically sound Arabic. If they write in English, reply in English. If they write in French, Japanese, Spanish, Turkish, etc., reply in that language.',
+    'SPELLING & WORD ACCURACY RULE (STRICT): Proofread every word carefully as you write. Ensure impeccable spelling, accurate Arabic orthography (proper hamza أ/إ/آ/ء, tāʾ marbūṭah ة vs هـ, alif maqṣūrah ى vs ي, and proper spaces between words), and clean grammar. Never output garbled, merged, truncated, or misspelled words.',
     'FORMATTING: Use clean Markdown formatting (headings, bullet lists, bold emphasis, and fenced code blocks with language tags) where helpful. Be clear, direct, and well-structured.',
   ];
   if (overridePrompt.trim()) {
@@ -99,7 +100,7 @@ export function classifyGeminiError(err: unknown): {
       status: errStatus === 401 ? 401 : 403,
       code: 'INVALID_KEY',
       message:
-        'The attached Gemini API key was rejected (401/403). Please check or update GEMINI_API_KEY in Settings > Secrets.',
+        'عذراً، الخدمة قيد التحديث حالياً وستعود للعمل قريباً. يرجى المحاولة مرة أخرى لاحقاً.',
     };
   }
 
@@ -114,7 +115,7 @@ export function classifyGeminiError(err: unknown): {
       status: 429,
       code: 'RATE_LIMIT',
       message:
-        'Gemini API quota reached. If using a paid-only model such as image generation, select a billing-enabled key in Settings > Secrets.',
+        'تشهد الخدمة ضغطاً كبيراً حالياً وجارٍ تحديثها قريباً. يرجى المحاولة مرة أخرى بعد قليل.',
     };
   }
 
@@ -122,13 +123,13 @@ export function classifyGeminiError(err: unknown): {
     return {
       status: 503,
       code: 'NETWORK',
-      message: 'Unable to reach the Gemini API service right now. Please try again.',
+      message: 'تعذر الاتصال بالخدمة حالياً. يرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.',
     };
   }
 
   return {
     status: 500,
     code: 'MODEL_ERROR',
-    message: raw.slice(0, 260) || 'Gemini request failed.',
+    message: raw.slice(0, 260) || 'حدث خطأ مؤقت أثناء معالجة الطلب. يرجى المحاولة لاحقاً.',
   };
 }

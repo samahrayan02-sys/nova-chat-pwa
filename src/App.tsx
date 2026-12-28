@@ -3,23 +3,27 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowUp,
   Camera,
-  Copy,
   Check,
+  Clock,
+  Copy,
   FileText,
   Image as ImageIcon,
-  KeyRound,
   Loader2,
   Menu,
   Mic,
   Paperclip,
+  Pencil,
+  RefreshCw,
   RotateCcw,
+  Share2,
   Sparkles,
   Square,
+  Trash2,
   Volume2,
   X,
 } from 'lucide-react';
@@ -53,6 +57,9 @@ import {
   FREE_IMAGE_DAILY_LIMIT,
   getMsUntilMidnight,
   getTodayDateKey,
+  hydrateDraftsFromIDB,
+  hydrateQueueFromIDB,
+  hydrateSessionsFromIDB,
   incrementDailyQuota,
   incrementFreeImageQuota,
   incrementMediaQuota,
@@ -60,12 +67,14 @@ import {
   isWelcomeSeen,
   loadChatSessions,
   loadDailyQuota,
+  loadDraftsMap,
   loadFreeImageQuota,
   loadGeneratedImages,
   loadLastMessageSentAt,
   loadLocalMetrics,
   loadMediaQuota,
   loadPrefs,
+  loadQueuedMessages,
   loadStoredUserSession,
   loadVoiceQuota,
   recordErrorMetric,
@@ -78,11 +87,14 @@ import {
   resetMediaQuota,
   resetVoiceQuota,
   saveChatSessions,
+  saveDraftEntry,
   saveLastMessageSentAt,
   savePrefs,
+  saveQueuedMessages,
   saveStoredUserSession,
   setWelcomeSeen,
 } from './lib/storage';
+import { shareOrCopyText } from './lib/exportShare';
 import {
   COOLDOWN_SECONDS,
   DEFAULT_DAILY_CHAT_LIMIT,
@@ -90,17 +102,21 @@ import {
   DEFAULT_DAILY_VOICE_SECONDS,
   DEFAULT_DAILY_VOICE_TURNS,
   ENABLE_IMAGE_GENERATION_ENV,
+  formatDevelopedByLine,
+  PROJECT_DEVELOPER_LABEL,
 } from './lib/features';
 import type {
   ActiveView,
   ChatAttachment,
   ChatMessage,
   ChatSession,
+  ComposerDraft,
   DailyQuotaState,
   GeneratedImageItem,
   LocalMetrics,
   ProviderId,
   PublicSystemConfig,
+  QueuedMessage,
   SettingsTab,
   UpdateLogEntry,
   UserSession,
@@ -112,7 +128,8 @@ import { MarkdownContent } from './components/MarkdownContent';
 import { LiveTalkPanel, type LiveTalkStatus } from './components/LiveTalkPanel';
 import { OptionalImageCard } from './components/OptionalImageCard';
 import { CameraCaptureModal } from './components/CameraCaptureModal';
-import { OfflineIndicator } from './components/OfflineIndicator';
+import { ConnectionBadge, OfflineIndicator, useNetworkStatus } from './components/OfflineIndicator';
+import { ExportChatModal } from './components/ExportChatModal';
 import { SettingsModal } from './components/SettingsModal';
 import { DeveloperRoomModal } from './components/DeveloperRoomModal';
 import { BiometricGate } from './components/BiometricGate';
@@ -128,9 +145,9 @@ const DEFAULT_PUBLIC_CONFIG: PublicSystemConfig = {
   dailyVoiceSecondsLimit: DEFAULT_DAILY_VOICE_SECONDS,
   dailyMediaLimit: DEFAULT_DAILY_MEDIA_LIMIT,
   enableImageGeneration: ENABLE_IMAGE_GENERATION_ENV,
-  welcomeHeadline: 'What can I help you build today?',
-  welcomeSubtitle: 'Fast AI conversations in any language with voice mode and smart tools.',
-  developerName: 'Rayan Samah',
+  welcomeHeadline: 'How can Nova Chat help you today?',
+  welcomeSubtitle: 'Fast, private AI conversations and voice chat in any language.',
+  developerName: PROJECT_DEVELOPER_LABEL,
   maintenanceMode: false,
   defaultProvider: 'gemini',
   systemPromptOverride: '',
@@ -142,7 +159,11 @@ function loadConfigOverride(): PublicSystemConfig | null {
     const raw = localStorage.getItem(CONFIG_OVERRIDE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PublicSystemConfig>;
-    return { ...DEFAULT_PUBLIC_CONFIG, ...parsed };
+    const normalizedDev =
+      !parsed.developerName || parsed.developerName.trim() === 'Rayan Samah'
+        ? PROJECT_DEVELOPER_LABEL
+        : parsed.developerName;
+    return { ...DEFAULT_PUBLIC_CONFIG, ...parsed, developerName: normalizedDev };
   } catch {
     return null;
   }
@@ -182,16 +203,20 @@ export default function App() {
   );
   const [isAppLocked, setIsAppLocked] = useState<boolean>(() => isBiometricLockEnabled());
 
-  // Navigation & modals
+  // Navigation, connectivity & modals
+  const { isOnline, justReconnected } = useNetworkStatus();
   const [activeView, setActiveView] = useState<ActiveView>('chat');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('api');
   const [devRoomOpen, setDevRoomOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
 
-  // Chats & Image gallery
+  // Chats, drafts, offline queue & Image gallery
   const [sessions, setSessions] = useState<ChatSession[]>(() => loadChatSessions());
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [draftsMap, setDraftsMap] = useState<Record<string, ComposerDraft>>(() => loadDraftsMap());
+  const [queuedMessages, setQueuedMessages] = useState<QueuedMessage[]>(() => loadQueuedMessages());
   const [images, setImages] = useState<GeneratedImageItem[]>(() => loadGeneratedImages());
 
   // Quota & metrics
@@ -232,8 +257,10 @@ export default function App() {
   const [callbackUrl, setCallbackUrl] = useState('');
 
   // Composer, streaming, attachments, camera, TTS, rewrite, optional image mode & Live Talk voice overlay
-  const [input, setInput] = useState('');
-  const [pendingAttachment, setPendingAttachment] = useState<ChatAttachment | null>(null);
+  const [input, setInput] = useState(() => loadDraftsMap()['__new__']?.text || '');
+  const [pendingAttachment, setPendingAttachment] = useState<ChatAttachment | null>(
+    () => loadDraftsMap()['__new__']?.attachment || null,
+  );
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [imageMode, setImageMode] = useState(false);
@@ -247,6 +274,7 @@ export default function App() {
   const [liveTalkTranscript, setLiveTalkTranscript] = useState('');
   const [liveTalkLastReply, setLiveTalkLastReply] = useState('');
   const [liveTalkError, setLiveTalkError] = useState<string | null>(null);
+  const [liveTalkSpeechLang, setLiveTalkSpeechLang] = useState<string>('auto');
   const abortRef = useRef<AbortController | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -255,8 +283,12 @@ export default function App() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const liveTalkActiveRef = useRef(false);
   const liveTalkMutedRef = useRef(false);
+  const liveTalkSpeechLangRef = useRef<string>('auto');
   const liveTalkEchoTimerRef = useRef<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
+  const flushingQueueRef = useRef(false);
+  const lastDraftKeyRef = useRef<string>('__new__');
+  const draftSaveTimerRef = useRef<number | null>(null);
 
   // Hidden Developer Room tap counter
   const footerTapRef = useRef<{ count: number; lastTap: number }>({ count: 0, lastTap: 0 });
@@ -267,13 +299,58 @@ export default function App() {
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
   }, [language, isRtl]);
 
-  // Load encrypted API key once on boot
+  // Load encrypted API key + hydrate sessions/drafts/queue from IndexedDB on boot
   useEffect(() => {
     void loadEncryptedApiKey().then((plain) => {
       if (plain) {
         setApiKey(plain);
         setKeyMask(maskApiKey(plain));
       }
+    });
+
+    void hydrateSessionsFromIDB().then((idbSessions) => {
+      if (!idbSessions || idbSessions.length === 0) return;
+      setSessions((prev) => {
+        const mergedMap = new Map<string, ChatSession>();
+        for (const s of idbSessions) mergedMap.set(s.id, s);
+        for (const s of prev) {
+          const existing = mergedMap.get(s.id);
+          if (!existing || s.updatedAt > existing.updatedAt) {
+            mergedMap.set(s.id, s);
+          }
+        }
+        const merged = Array.from(mergedMap.values()).sort((a, b) => b.updatedAt - a.updatedAt);
+        saveChatSessions(merged);
+        return merged;
+      });
+    });
+
+    void hydrateDraftsFromIDB().then((idbDrafts) => {
+      if (!idbDrafts || Object.keys(idbDrafts).length === 0) return;
+      setDraftsMap((prev) => {
+        const next = { ...idbDrafts };
+        for (const [k, v] of Object.entries(prev)) {
+          if (!next[k] || v.updatedAt > next[k].updatedAt) next[k] = v;
+        }
+        const currentKey = lastDraftKeyRef.current;
+        if (next[currentKey]) {
+          setInput((cur) => cur || next[currentKey].text);
+          setPendingAttachment((cur) => cur || next[currentKey].attachment || null);
+        }
+        return next;
+      });
+    });
+
+    void hydrateQueueFromIDB().then((idbQueue) => {
+      if (!idbQueue || idbQueue.length === 0) return;
+      setQueuedMessages((prev) => {
+        const map = new Map<string, QueuedMessage>();
+        for (const q of idbQueue) map.set(q.id, q);
+        for (const q of prev) map.set(q.id, q);
+        const merged = Array.from(map.values()).sort((a, b) => a.createdAt - b.createdAt);
+        saveQueuedMessages(merged);
+        return merged;
+      });
     });
   }, []);
 
@@ -486,6 +563,54 @@ export default function App() {
     saveChatSessions(next);
   };
 
+  // Restore saved draft when switching between conversations / New Chat
+  useEffect(() => {
+    const key = activeChatId || '__new__';
+    if (lastDraftKeyRef.current === key) return;
+    lastDraftKeyRef.current = key;
+    if (streaming) return;
+    const saved = draftsMap[key];
+    setInput(saved?.text || '');
+    setPendingAttachment(saved?.attachment || null);
+  }, [activeChatId, draftsMap, streaming]);
+
+  // Persist current composer text/attachment draft per conversation (debounced)
+  useEffect(() => {
+    if (streaming) return;
+    const key = activeChatId || '__new__';
+    if (draftSaveTimerRef.current !== null) window.clearTimeout(draftSaveTimerRef.current);
+    draftSaveTimerRef.current = window.setTimeout(() => {
+      const nextMap = saveDraftEntry({
+        key,
+        text: input,
+        attachment: pendingAttachment || undefined,
+        updatedAt: Date.now(),
+      });
+      setDraftsMap(nextMap);
+    }, 220);
+    return () => {
+      if (draftSaveTimerRef.current !== null) window.clearTimeout(draftSaveTimerRef.current);
+    };
+  }, [activeChatId, input, pendingAttachment, streaming]);
+
+  const draftChatIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const [key, entry] of Object.entries(draftsMap)) {
+      if (key !== '__new__' && (entry.text.trim() || entry.attachment)) {
+        set.add(key);
+      }
+    }
+    return set;
+  }, [draftsMap]);
+
+  const queuedCountByChat = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const q of queuedMessages) {
+      counts[q.chatId] = (counts[q.chatId] || 0) + 1;
+    }
+    return counts;
+  }, [queuedMessages]);
+
   const handleChangeLanguage = (code: string) => {
     setLanguage(code);
     const prefs = loadPrefs();
@@ -545,17 +670,25 @@ export default function App() {
       setStreaming(false);
     }
     setActiveChatId(null);
-    setInput('');
+    const savedNew = draftsMap['__new__'];
+    setInput(savedNew?.text || '');
+    setPendingAttachment(savedNew?.attachment || null);
   };
 
   const handleDeleteChat = (id: string) => {
     const next = sessions.filter((s) => s.id !== id);
     persistSessions(next);
+    setDraftsMap(saveDraftEntry({ key: id, text: '', updatedAt: Date.now() }));
+    const nextQueue = queuedMessages.filter((q) => q.chatId !== id);
+    setQueuedMessages(nextQueue);
+    saveQueuedMessages(nextQueue);
     if (activeChatId === id) setActiveChatId(null);
   };
 
   const handleClearHistory = () => {
     persistSessions([]);
+    setQueuedMessages([]);
+    saveQueuedMessages([]);
     setActiveChatId(null);
   };
 
@@ -618,6 +751,7 @@ export default function App() {
     rawText: string,
     retryTargetChatId?: string,
     explicitAttachment?: ChatAttachment | null,
+    appendUserMessage = true,
   ): Promise<string | null> => {
     const activeAtt = explicitAttachment !== undefined ? explicitAttachment : pendingAttachment;
     const text = rawText.trim() || (activeAtt ? activeAtt.name : '');
@@ -706,47 +840,48 @@ export default function App() {
       }
     }
 
-    // Check API key (Gemini runs on the server automatically)
-    if (provider !== 'gemini' && !apiKey.trim()) {
-      const targetId = retryTargetChatId || activeChatId || `chat-${Date.now()}`;
-      const existing = sessions.find((s) => s.id === targetId);
-      const userMsg: ChatMessage = {
-        id: `msg-${Date.now()}-u`,
-        role: 'user',
-        content: text,
-        createdAt: Date.now(),
+    // Queue message locally if currently offline instead of failing with a raw browser error
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const queueChatKey = retryTargetChatId || activeChatId || '__new__';
+      const queuedItem: QueuedMessage = {
+        id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        chatId: queueChatKey,
+        text: rawText.trim() || (activeAtt ? activeAtt.name : ''),
         attachment: activeAtt || undefined,
-      };
-      const errMsg: ChatMessage = {
-        id: `msg-${Date.now()}-nokey`,
-        role: 'assistant',
-        content: '',
         createdAt: Date.now(),
-        error: {
-          code: 'NO_KEY',
-          message: t.addApiKeyNotice,
-        },
+        status: 'queued',
       };
-      const baseMsgs = retryTargetChatId && existing
-        ? existing.messages.filter((m) => !m.error)
-        : existing
-          ? [...existing.messages, userMsg]
-          : [userMsg];
-      const updatedSession: ChatSession = {
-        id: targetId,
-        title: existing?.title || text.slice(0, 48),
-        messages: [...baseMsgs, errMsg],
-        createdAt: existing?.createdAt || Date.now(),
-        updatedAt: Date.now(),
-      };
-      persistSessions([updatedSession, ...sessions.filter((s) => s.id !== targetId)]);
-      setActiveChatId(targetId);
+      const nextQueue = [...queuedMessages, queuedItem];
+      setQueuedMessages(nextQueue);
+      saveQueuedMessages(nextQueue);
       setInput('');
+      if (activeAtt) setPendingAttachment(null);
+      setDraftsMap(
+        saveDraftEntry({
+          key: activeChatId || '__new__',
+          text: '',
+          updatedAt: Date.now(),
+        }),
+      );
+      showNotice(t.queuedOfflineNotice, 3400);
       return null;
     }
 
+    // Central server Gemini key handles requests automatically if no custom provider key is configured
+    const effectiveProvider: ProviderId =
+      provider !== 'gemini' && !apiKey.trim() ? 'gemini' : provider;
+    const effectiveModel =
+      effectiveProvider !== provider ? 'gemini-3.5-flash-lite' : model;
+
     setInput('');
     if (activeAtt) setPendingAttachment(null);
+    setDraftsMap(
+      saveDraftEntry({
+        key: activeChatId || '__new__',
+        text: '',
+        updatedAt: Date.now(),
+      }),
+    );
     const targetId = retryTargetChatId || activeChatId || `chat-${Date.now()}`;
     const existing = sessions.find((s) => s.id === targetId);
 
@@ -763,15 +898,16 @@ export default function App() {
       role: 'assistant',
       content: '',
       createdAt: Date.now() + 1,
-      model,
-      provider,
+      model: effectiveModel,
+      provider: effectiveProvider,
     };
 
-    const historyForRequest = retryTargetChatId && existing
-      ? existing.messages.filter((m) => !m.error)
-      : existing
-        ? [...existing.messages, userMsg]
-        : [userMsg];
+    const historyForRequest =
+      !appendUserMessage && existing
+        ? existing.messages.filter((m) => !m.error)
+        : existing
+          ? [...existing.messages, userMsg]
+          : [userMsg];
 
     const workingMessages = [...historyForRequest, assistantPlaceholder];
     const workingSession: ChatSession = {
@@ -812,9 +948,9 @@ export default function App() {
       );
 
       const { fullText, latencyMs } = await streamChatCompletion({
-        provider,
+        provider: effectiveProvider,
         apiKey,
-        model,
+        model: effectiveModel,
         customBaseUrl,
         messages: historyForRequest,
         systemInstruction,
@@ -852,7 +988,7 @@ export default function App() {
         return next;
       });
 
-      recordMessageMetric(provider, latencyMs);
+      recordMessageMetric(effectiveProvider, latencyMs);
       setMetrics(loadLocalMetrics());
       return finalContent;
     } catch (err) {
@@ -864,8 +1000,10 @@ export default function App() {
       if (!streamedText && spentMedia) {
         setMediaQuota(refundMediaQuota());
       }
-      if (code === 'INVALID_KEY') {
+      if (code === 'INVALID_KEY' || code === 'NO_KEY') {
         errMessage = t.invalidKeyError;
+      } else if (code === 'RATE_LIMIT') {
+        errMessage = t.rateLimitError;
       }
       recordErrorMetric(code);
       setMetrics(loadLocalMetrics());
@@ -945,25 +1083,42 @@ export default function App() {
     try {
       const rec = new Ctor();
       recognitionRef.current = rec;
-      rec.lang = detectSpeechLang(input || '', language);
+      const lastChatSample =
+        input.trim() ||
+        activeSession?.messages?.[activeSession.messages.length - 1]?.content ||
+        '';
+      const browserLang =
+        typeof navigator !== 'undefined' && navigator.language.startsWith('ar')
+          ? 'ar'
+          : language;
+      const overrideSpeech = liveTalkSpeechLangRef.current;
+      rec.lang =
+        overrideSpeech !== 'auto'
+          ? overrideSpeech
+          : detectSpeechLang(lastChatSample, browserLang);
       rec.continuous = false;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
 
       let finalCaptured = '';
+      let latestTranscript = '';
 
       rec.onresult = (event) => {
         if (!liveTalkActiveRef.current || liveTalkMutedRef.current) return;
-        let interim = '';
-        let finals = '';
+        const finalParts: string[] = [];
+        const interimParts: string[] = [];
         for (let i = 0; i < event.results.length; i += 1) {
           const item = event.results[i];
-          const text = item?.[0]?.transcript || '';
-          if (item?.isFinal) finals += text;
-          else interim += text;
+          const text = (item?.[0]?.transcript || '').trim();
+          if (!text) continue;
+          if (item?.isFinal) finalParts.push(text);
+          else interimParts.push(text);
         }
-        if (finals.trim()) finalCaptured = finals.trim();
-        setLiveTalkTranscript((finals + interim).trim());
+        const joinedFinals = finalParts.join(' ').trim();
+        const combined = [...finalParts, ...interimParts].join(' ').trim();
+        if (joinedFinals) finalCaptured = joinedFinals;
+        if (combined) latestTranscript = combined;
+        setLiveTalkTranscript(combined);
       };
 
       rec.onerror = (event) => {
@@ -982,7 +1137,7 @@ export default function App() {
       rec.onend = () => {
         recognitionRef.current = null;
         if (!liveTalkActiveRef.current || liveTalkMutedRef.current) return;
-        const spoken = finalCaptured.trim();
+        const spoken = (finalCaptured || latestTranscript).trim();
         if (!spoken) {
           // Stop cleanly on empty capture to avoid infinite loops
           setLiveTalkStatus('error');
@@ -1000,7 +1155,13 @@ export default function App() {
           if (!liveTalkActiveRef.current) return;
           if (!replyText) {
             setLiveTalkStatus('error');
-            setLiveTalkError(t.dailyLimitTitle);
+            setLiveTalkError(
+              !navigator.onLine
+                ? t.offlineNotice
+                : cooldownSec > 0
+                  ? t.cooldownNotice.replace('{s}', String(cooldownSec))
+                  : t.dailyLimitTitle,
+            );
             return;
           }
           setLiveTalkLastReply(replyText);
@@ -1262,11 +1423,13 @@ export default function App() {
     } catch (err) {
       setQuota(refundDailyQuota());
       const message =
-        err instanceof NovaApiError && err.code === 'INVALID_KEY'
+        err instanceof NovaApiError && (err.code === 'INVALID_KEY' || err.code === 'NO_KEY')
           ? t.invalidKeyError
-          : err instanceof Error
-            ? err.message
-            : 'Could not rewrite message.';
+          : err instanceof NovaApiError && err.code === 'RATE_LIMIT'
+            ? t.rateLimitError
+            : err instanceof Error
+              ? err.message
+              : 'تعذرت إعادة صياغة الرسالة.';
       showNotice(message, 3200);
     } finally {
       setRewritingMsgId(null);
@@ -1326,6 +1489,147 @@ export default function App() {
     saveStoredUserSession(guest);
   };
 
+  // Queue helpers: retry / edit / delete / auto-flush on reconnect
+  const handleRemoveQueued = (id: string) => {
+    const next = queuedMessages.filter((q) => q.id !== id);
+    setQueuedMessages(next);
+    saveQueuedMessages(next);
+  };
+
+  const handleEditQueued = (item: QueuedMessage) => {
+    handleRemoveQueued(item.id);
+    setInput(item.text);
+    if (item.attachment) setPendingAttachment(item.attachment);
+    textareaRef.current?.focus();
+  };
+
+  const sendMessageRef = useRef(sendMessage);
+  sendMessageRef.current = sendMessage;
+
+  const sendQueuedItem = useCallback(async (item: QueuedMessage): Promise<boolean> => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+    setQueuedMessages((prev) => {
+      const next = prev.map((q) => (q.id === item.id ? { ...q, status: 'sending' as const } : q));
+      saveQueuedMessages(next);
+      return next;
+    });
+    const targetChatId = item.chatId === '__new__' ? undefined : item.chatId;
+    const reply = await sendMessageRef.current(
+      item.text,
+      targetChatId,
+      item.attachment ?? null,
+      true,
+    );
+    if (reply !== null) {
+      setQueuedMessages((prev) => {
+        const next = prev.filter((q) => q.id !== item.id);
+        saveQueuedMessages(next);
+        return next;
+      });
+      return true;
+    }
+    setQueuedMessages((prev) => {
+      const next = prev.map((q) =>
+        q.id === item.id
+          ? { ...q, status: 'failed' as const, errorMessage: t.offlineNotice }
+          : q,
+      );
+      saveQueuedMessages(next);
+      return next;
+    });
+    return false;
+  }, [t.offlineNotice]);
+
+  const flushQueuedMessages = useCallback(async () => {
+    if (flushingQueueRef.current || !isOnline || streaming) return;
+    const pending = queuedMessages.filter((q) => q.status === 'queued' || q.status === 'failed');
+    if (pending.length === 0) return;
+
+    flushingQueueRef.current = true;
+    try {
+      for (const item of pending) {
+        if (!navigator.onLine) break;
+        const ok = await sendQueuedItem(item);
+        if (!ok) break;
+      }
+    } finally {
+      flushingQueueRef.current = false;
+    }
+  }, [isOnline, streaming, queuedMessages, sendQueuedItem]);
+
+  useEffect(() => {
+    if (isOnline && !streaming && queuedMessages.some((q) => q.status === 'queued')) {
+      void flushQueuedMessages();
+    }
+  }, [isOnline, streaming, queuedMessages, flushQueuedMessages]);
+
+  // Clean Android / PWA hardware back-navigation handling (popstate)
+  const backStateRef = useRef({
+    exportModalOpen,
+    cameraModalOpen,
+    liveTalkOpen,
+    devRoomOpen,
+    settingsOpen,
+    sidebarOpen,
+    activeChatId,
+  });
+  backStateRef.current = {
+    exportModalOpen,
+    cameraModalOpen,
+    liveTalkOpen,
+    devRoomOpen,
+    settingsOpen,
+    sidebarOpen,
+    activeChatId,
+  };
+
+  const hasOpenLayer =
+    exportModalOpen ||
+    cameraModalOpen ||
+    liveTalkOpen ||
+    devRoomOpen ||
+    settingsOpen ||
+    sidebarOpen ||
+    activeChatId !== null;
+  const pushedLayerRef = useRef(false);
+
+  useEffect(() => {
+    if (hasOpenLayer && !pushedLayerRef.current) {
+      try {
+        window.history.pushState({ novaUiLayer: true }, '');
+        pushedLayerRef.current = true;
+      } catch {
+        // Ignore restricted WebView history errors
+      }
+    } else if (!hasOpenLayer) {
+      pushedLayerRef.current = false;
+    }
+  }, [hasOpenLayer]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const s = backStateRef.current;
+      pushedLayerRef.current = false;
+      if (s.exportModalOpen) {
+        setExportModalOpen(false);
+      } else if (s.cameraModalOpen) {
+        setCameraModalOpen(false);
+      } else if (s.liveTalkOpen) {
+        stopLiveTalk();
+      } else if (s.devRoomOpen) {
+        setDevRoomOpen(false);
+      } else if (s.settingsOpen) {
+        setSettingsOpen(false);
+      } else if (s.sidebarOpen) {
+        setSidebarOpen(false);
+      } else if (s.activeChatId !== null) {
+        setActiveChatId(null);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [stopLiveTalk]);
+
   const suggestions = [
     { title: t.sug1Title, prompt: t.sug1Prompt },
     { title: t.sug2Title, prompt: t.sug2Prompt },
@@ -1379,47 +1683,70 @@ export default function App() {
         onOpenSettings={() => handleOpenSettings('general')}
         onOpenAccount={() => handleOpenSettings('account')}
         userSession={userSession}
-        hasApiKey={provider === 'gemini' || Boolean(apiKey)}
+        hasApiKey={true}
+        draftChatIds={draftChatIds}
+        queuedCountByChat={queuedCountByChat}
       />
 
       {/* Main workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Clean single-row top bar */}
-        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/[0.06] bg-[#0B0D10]/90 px-4 backdrop-blur-sm sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[#9AA0A6] hover:bg-white/[0.06] hover:text-white lg:hidden cursor-pointer"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleOpenSettings('api')}
-              className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-[13.5px] font-medium text-[#E8EAED] transition-colors hover:bg-white/[0.05] cursor-pointer whitespace-nowrap"
-            >
-              <span className="font-display font-semibold whitespace-nowrap">
-                {PROVIDER_PRESETS[provider].name}
-              </span>
-              <span className="hidden text-[#6E7681] sm:inline">·</span>
-              <span className="hidden truncate font-mono text-xs text-[#9AA0A6] sm:inline">
-                {model}
-              </span>
-            </button>
-          </div>
+        {/* Clean single-row top bar with notch safe-area support */}
+        <header className="safe-pt safe-px shrink-0 border-b border-white/[0.06] bg-[#0B0D10]/90 backdrop-blur-sm">
+          <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Open menu"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#9AA0A6] hover:bg-white/[0.06] hover:text-white lg:hidden cursor-pointer"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenSettings('api')}
+                className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-[13.5px] font-medium text-[#E8EAED] transition-colors hover:bg-white/[0.05] cursor-pointer whitespace-nowrap"
+              >
+                <span className="font-display font-semibold whitespace-nowrap truncate">
+                  {t.appName}
+                </span>
+                <span className="hidden text-[#6E7681] sm:inline">·</span>
+                <span className="hidden truncate font-mono text-xs text-[#9AA0A6] sm:inline">
+                  {model}
+                </span>
+              </button>
+            </div>
 
-          <div className="flex shrink-0 items-center gap-3 text-xs text-[#9AA0A6]">
-            <span className="tabular-nums whitespace-nowrap">
-              {isUnlimited ? t.unlimitedMessages : `${remainingQuota}/${dailyLimit} ${t.leftToday}`}
-            </span>
+            <div className="flex shrink-0 items-center gap-2 text-xs text-[#9AA0A6]">
+              <ConnectionBadge
+                isOnline={isOnline}
+                justReconnected={justReconnected}
+                onlineLabel={t.onlineLabel}
+                offlineLabel={t.offlineLabel}
+                reconnectedLabel={t.reconnectedLabel}
+              />
+              {activeSession && activeSession.messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setExportModalOpen(true)}
+                  aria-label={t.exportShareTitle}
+                  title={t.exportShareTitle}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#C4C9D0] transition-colors hover:bg-white/[0.08] hover:text-white cursor-pointer"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <span className="hidden sm:inline tabular-nums whitespace-nowrap">
+                {isUnlimited ? t.unlimitedMessages : `${remainingQuota}/${dailyLimit} ${t.leftToday}`}
+              </span>
+            </div>
           </div>
         </header>
 
         {/* Scrollable Content Viewport */}
         <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {!activeSession || activeSession.messages.length === 0 ? (
+          {(!activeSession || activeSession.messages.length === 0) &&
+          queuedMessages.filter((q) => q.chatId === (activeChatId || '__new__')).length === 0 ? (
             /* Welcome Empty State */
             <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-5 py-12 text-center">
               <NovaEmblem size={56} className="mb-6" />
@@ -1429,17 +1756,6 @@ export default function App() {
               <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[#9AA0A6]">
                 {welcomeSub}
               </p>
-
-              {provider !== 'gemini' && !apiKey && (
-                <button
-                  type="button"
-                  onClick={() => handleOpenSettings('api')}
-                  className="mt-6 inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.04] px-4 py-2 text-xs font-medium text-[#E8EAED] transition-colors hover:bg-white/[0.09] cursor-pointer"
-                >
-                  <KeyRound className="h-3.5 w-3.5 text-[#8AB4F8]" />
-                  <span>{t.addApiKeyNotice}</span>
-                </button>
-              )}
 
               {/* Quick suggestion cards */}
               <div className="mt-10 grid w-full grid-cols-1 gap-3 text-start sm:grid-cols-2">
@@ -1464,7 +1780,7 @@ export default function App() {
           ) : (
             /* Active Chat Stream */
             <div className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-8 sm:px-6">
-              {activeSession.messages.map((msg) => {
+              {activeSession?.messages.map((msg) => {
                 const isUser = msg.role === 'user';
                 const isLastAssistant =
                   !isUser &&
@@ -1570,20 +1886,38 @@ export default function App() {
                           ) : null}
 
                           {msg.error && (
-                            <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-xs text-red-200">
-                              <div className="flex items-start gap-2">
-                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
+                              <div className="flex items-start gap-2 min-w-0 flex-1">
+                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                                 <span className="leading-relaxed">{msg.error.message}</span>
                               </div>
-                              {(msg.error.code === 'NO_KEY' || msg.error.code === 'INVALID_KEY') && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenSettings('api')}
-                                  className="shrink-0 font-semibold text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
-                                >
-                                  {t.openSettings}
-                                </button>
-                              )}
+                              {(msg.error.code === 'NETWORK' || msg.error.code === 'MODEL_ERROR') &&
+                                !isChatQuotaExhausted && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const idx = activeSession.messages.findIndex(
+                                        (m) => m.id === msg.id,
+                                      );
+                                      const prevUser = [...activeSession.messages]
+                                        .slice(0, idx)
+                                        .reverse()
+                                        .find((m) => m.role === 'user');
+                                      if (prevUser) {
+                                        void sendMessage(
+                                          prevUser.content,
+                                          activeSession.id,
+                                          prevUser.attachment || null,
+                                          false,
+                                        );
+                                      }
+                                    }}
+                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-400 px-2.5 py-1.5 text-[11px] font-semibold text-[#0B0D10] hover:bg-amber-300 cursor-pointer"
+                                  >
+                                    <RefreshCw className="h-3 w-3" />
+                                    <span>{t.retryNow}</span>
+                                  </button>
+                                )}
                             </div>
                           )}
 
@@ -1603,6 +1937,23 @@ export default function App() {
                                       <Copy className="h-3.5 w-3.5" />
                                     )}
                                     <span>{copiedMsgId === msg.id ? t.copied : t.copyCode}</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      const res = await shareOrCopyText({
+                                        title: `${activeSession.title} — Nova Chat`,
+                                        text: getDisplayedContent(msg),
+                                      });
+                                      if (res === 'shared') showNotice(t.sharedNotice);
+                                      else if (res === 'copied') showNotice(t.copied);
+                                      else if (res === 'failed') showNotice(t.shareFailedNotice);
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 transition-colors hover:bg-white/[0.06] hover:text-white cursor-pointer whitespace-nowrap"
+                                  >
+                                    <Share2 className="h-3.5 w-3.5" />
+                                    <span>{t.shareMessage}</span>
                                   </button>
 
                                   <button
@@ -1657,7 +2008,14 @@ export default function App() {
                                     const lastUser = [...activeSession.messages]
                                       .reverse()
                                       .find((m) => m.role === 'user');
-                                    if (lastUser) void sendMessage(lastUser.content, activeSession.id);
+                                    if (lastUser) {
+                                      void sendMessage(
+                                        lastUser.content,
+                                        activeSession.id,
+                                        lastUser.attachment || null,
+                                        false,
+                                      );
+                                    }
                                   }}
                                   className="inline-flex items-center gap-1 rounded-lg px-2 py-1 transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
                                 >
@@ -1679,16 +2037,82 @@ export default function App() {
                   </div>
                 );
               })}
+
+              {/* Offline Queued / Retryable Messages for current chat */}
+              {queuedMessages
+                .filter((q) => q.chatId === (activeChatId || '__new__'))
+                .map((q) => (
+                  <div key={q.id} className="flex justify-end">
+                    <div
+                      className="max-w-[85%] rounded-2xl border border-amber-500/30 bg-[#1A1F27]/80 px-4 py-3 text-[14.5px] text-white"
+                      dir="auto"
+                    >
+                      {q.attachment && (
+                        <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-lg bg-[#0B0D10]/70 px-2.5 py-1 text-xs text-[#C4C9D0]">
+                          <FileText className="h-3.5 w-3.5 text-[#8AB4F8]" />
+                          <span className="max-w-[180px] truncate">{q.attachment.name}</span>
+                        </div>
+                      )}
+                      <div className="whitespace-pre-wrap">{q.text}</div>
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-2 text-[11px]">
+                        <span className="inline-flex items-center gap-1 text-amber-300">
+                          <Clock className="h-3 w-3" />
+                          <span>{t.queuedBadge}</span>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={!isOnline || q.status === 'sending'}
+                            onClick={() => void sendQueuedItem(q)}
+                            className="inline-flex items-center gap-1 rounded-md bg-white/[0.1] px-2 py-1 text-white hover:bg-white/[0.18] disabled:opacity-40 cursor-pointer"
+                          >
+                            <RefreshCw
+                              className={`h-3 w-3 ${q.status === 'sending' ? 'animate-spin' : ''}`}
+                            />
+                            <span>{t.retryNow}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEditQueued(q)}
+                            className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-1 text-[#C4C9D0] hover:bg-white/[0.14] hover:text-white cursor-pointer"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            <span>{t.editDraft}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveQueued(q.id)}
+                            aria-label={t.cancelQueued}
+                            className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-1 text-[#9AA0A6] hover:bg-red-500/20 hover:text-red-300 cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
               <div ref={scrollEndRef} className="h-2" />
             </div>
           )}
         </main>
 
-        {/* Bottom Composer & Footer */}
-        <div className="shrink-0 bg-[#0B0D10] px-4 pt-2 pb-4 sm:px-6">
-          <div className="mx-auto max-w-3xl">
-            {/* Offline connectivity indicator */}
-            <OfflineIndicator message={t.offlineNotice} />
+        {/* Bottom Composer & Footer (with safe-area bottom inset for notched phones / WebViews) */}
+        <div className="safe-pb safe-px shrink-0 bg-[#0B0D10]">
+          <div className="px-4 pt-2 pb-3 sm:px-6">
+            <div className="mx-auto max-w-3xl">
+              {/* Offline & Queued connectivity banner */}
+              <OfflineIndicator
+                isOnline={isOnline}
+                justReconnected={justReconnected}
+                message={t.offlineNotice}
+                reconnectedMessage={t.reconnectedMessage}
+                queuedCount={queuedMessages.length}
+                queuedLabel={t.queuedLabel}
+                onFlushQueue={() => void flushQueuedMessages()}
+                sendNowLabel={t.sendNow}
+              />
 
             {/* Gentle transient notice (TTS unsupported / copy / quota / rewrite error) */}
             {notice && (
@@ -1710,6 +2134,20 @@ export default function App() {
                 maxTurns={dailyVoiceLimit}
                 remainingSeconds={remainingVoiceSeconds}
                 resetCountdown={resetCountdown}
+                speechLang={liveTalkSpeechLang}
+                onChangeSpeechLang={(nextLang) => {
+                  liveTalkSpeechLangRef.current = nextLang;
+                  setLiveTalkSpeechLang(nextLang);
+                  if (liveTalkStatus === 'listening') {
+                    try {
+                      recognitionRef.current?.abort();
+                    } catch {
+                      // Ignore abort errors
+                    }
+                    recognitionRef.current = null;
+                    startLiveTalkTurn();
+                  }
+                }}
                 onToggleMute={handleToggleLiveTalkMute}
                 onStop={stopLiveTalk}
                 onListenAgain={() => {
@@ -2041,9 +2479,10 @@ export default function App() {
             onClick={handleFooterSecretTap}
             className="select-none cursor-default"
           >
-            Developed by {systemConfig.developerName || 'Rayan Samah'}
+            {formatDevelopedByLine(systemConfig.developerName)}
           </span>
         </footer>
+        </div>
       </div>
 
       {/* Settings Modal */}
@@ -2146,6 +2585,16 @@ export default function App() {
           }
           setPendingAttachment(att);
         }}
+      />
+
+      {/* Native-like Export & Web Share Modal */}
+      <ExportChatModal
+        isOpen={exportModalOpen}
+        onClose={() => setExportModalOpen(false)}
+        session={activeSession}
+        t={t}
+        isRtl={isRtl}
+        onFeedback={(msg) => showNotice(msg)}
       />
     </div>
   );

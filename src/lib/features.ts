@@ -26,3 +26,15 @@ export const DEFAULT_DAILY_MEDIA_LIMIT = Math.max(
 
 export const DEFAULT_DAILY_IMAGE_LIMIT = 5;
 export const COOLDOWN_SECONDS = 10;
+
+export const PROJECT_DEVELOPER_LABEL = 'Rayan Samah | Zynex AI';
+export const PROJECT_DEVELOPED_BY_LINE = 'Developed by Rayan Samah | Zynex AI';
+export const INDEPENDENT_PROJECT_LABEL = 'Independent AI Project';
+
+export function formatDevelopedByLine(rawDeveloperName?: string | null): string {
+  const trimmed = (rawDeveloperName || '').trim();
+  if (!trimmed || trimmed === 'Rayan Samah' || trimmed === PROJECT_DEVELOPER_LABEL) {
+    return PROJECT_DEVELOPED_BY_LINE;
+  }
+  return trimmed.startsWith('Developed by ') ? trimmed : `Developed by ${trimmed}`;
+}

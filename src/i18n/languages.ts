@@ -122,6 +122,7 @@ export interface TranslationStrings {
   localSession: string;
   // Errors
   invalidKeyError: string;
+  rateLimitError: string;
   maintenanceError: string;
   // Settings
   tabGeneral: string;
@@ -129,6 +130,7 @@ export interface TranslationStrings {
   tabSecurity: string;
   tabAccount: string;
   tabUpdates: string;
+  tabAbout: string;
   languageLabel: string;
   languageSearch: string;
   providerLabel: string;
@@ -245,6 +247,37 @@ export interface TranslationStrings {
   skip: string;
   welcomeGreeting: string;
   welcomeToNovaChat: string;
+  // Offline queue, connection, drafts, export & sharing
+  onlineLabel: string;
+  offlineLabel: string;
+  reconnectedLabel: string;
+  reconnectedMessage: string;
+  queuedLabel: string;
+  queuedBadge: string;
+  retryNow: string;
+  editDraft: string;
+  cancelQueued: string;
+  sendNow: string;
+  queuedOfflineNotice: string;
+  exportShareTitle: string;
+  shareConversation: string;
+  copyConversation: string;
+  downloadFileLabel: string;
+  exportSuccessNotice: string;
+  sharedNotice: string;
+  copiedFullNotice: string;
+  shareFailedNotice: string;
+  offlineExportHint: string;
+  shareMessage: string;
+  draftSaved: string;
+  // About & Independent Project Metadata
+  aboutTitle: string;
+  aboutDesc: string;
+  independentProjectNote: string;
+  supportContactLabel: string;
+  supportContactPlaceholder: string;
+  appVersionLabel: string;
+  legalSectionLabel: string;
 }
 
 const EN: TranslationStrings = {
@@ -254,8 +287,8 @@ const EN: TranslationStrings = {
   chatHistory: 'History',
   noHistory: 'Your conversations will appear here.',
   settings: 'Settings',
-  welcomeHeadline: 'What can I help you build today?',
-  welcomeSubtitle: 'Fast AI conversations and image generation in any language.',
+  welcomeHeadline: 'How can Nova Chat help you today?',
+  welcomeSubtitle: 'Fast, private AI conversations and voice chat in any language.',
   askAnything: 'Message Nova Chat...',
   send: 'Send',
   stop: 'Stop',
@@ -269,7 +302,7 @@ const EN: TranslationStrings = {
   addFreeKeyCta: 'Open Settings',
   addApiKeyNotice: 'Connect your API key in Settings to start chatting.',
   openSettings: 'Open Settings',
-  developedBy: 'Developed by Rayan Samah',
+  developedBy: 'Developed by Rayan Samah | Zynex AI',
   autoLanguageNote: 'Replies automatically match the language of your message.',
   copyCode: 'Copy',
   copied: 'Copied',
@@ -279,21 +312,24 @@ const EN: TranslationStrings = {
   guestLabel: 'Guest',
   localSession: 'Local session',
   invalidKeyError:
-    'Your Gemini API key was rejected (401/403). Update it in Settings > API Key or check Settings > Secrets in AI Studio.',
+    'عذراً، الخدمة قيد التحديث حالياً وستعود للعمل قريباً. يرجى المحاولة مرة أخرى لاحقاً.',
+  rateLimitError:
+    'تشهد الخدمة ضغطاً كبيراً حالياً وجارٍ تحديثها قريباً. يرجى المحاولة مرة أخرى بعد قليل.',
   maintenanceError: 'Nova Chat is temporarily paused for maintenance. Please check back shortly.',
   tabGeneral: 'Language',
   tabApi: 'API Key',
   tabSecurity: 'Biometrics',
   tabAccount: 'Account',
   tabUpdates: 'Updates',
+  tabAbout: 'About',
   languageLabel: 'Application language',
   languageSearch: 'Search languages...',
   providerLabel: 'AI Provider',
   modelLabel: 'Model',
-  singleKeyLabel: 'API Key',
-  ownKeyUnlimitedHint: 'Using your own API key. Daily limit: 20 messages per day per user.',
+  singleKeyLabel: 'Admin / Developer Override Key (Optional)',
+  ownKeyUnlimitedHint: 'Developer override key active. Replacing or removing it updates the connection immediately.',
   usingBuiltInQuotaHint:
-    'Daily limit: 20 messages per day per user (10s cooldown between messages).',
+    'Connected via the centralized server key (GEMINI_API_KEY). Daily limit: 20 messages per user.',
   saveKey: 'Save Encrypted Key',
   testConnection: 'Test Connection',
   removeKey: 'Remove Key',
@@ -405,6 +441,35 @@ const EN: TranslationStrings = {
   skip: 'Skip',
   welcomeGreeting: 'Welcome',
   welcomeToNovaChat: 'Welcome to Nova Chat',
+  onlineLabel: 'Online',
+  offlineLabel: 'Offline',
+  reconnectedLabel: 'Back online',
+  reconnectedMessage: 'Connection restored — queued messages can be sent now.',
+  queuedLabel: 'queued',
+  queuedBadge: 'Queued offline',
+  retryNow: 'Retry',
+  editDraft: 'Edit',
+  cancelQueued: 'Remove',
+  sendNow: 'Send now',
+  queuedOfflineNotice: 'Saved offline — queued to send automatically when connected.',
+  exportShareTitle: 'Export & Share',
+  shareConversation: 'Share Conversation',
+  copyConversation: 'Copy Full Chat (Markdown)',
+  downloadFileLabel: 'Save file to device',
+  exportSuccessNotice: 'Exported file ready.',
+  sharedNotice: 'Shared.',
+  copiedFullNotice: 'Full conversation copied to clipboard.',
+  shareFailedNotice: 'Unable to share on this device.',
+  offlineExportHint: 'Works offline using locally stored chat history.',
+  shareMessage: 'Share',
+  draftSaved: 'Draft',
+  aboutTitle: 'About Nova Chat',
+  aboutDesc: 'Independent AI chat workspace built for speed, offline resilience, and privacy.',
+  independentProjectNote: 'Independent AI Project — Developed and maintained independently with no formal corporate registration.',
+  supportContactLabel: 'Support & Contact',
+  supportContactPlaceholder: '[Add your real support email here before store release — e.g. support@yourdomain.com]',
+  appVersionLabel: 'App Version',
+  legalSectionLabel: 'Legal & Privacy',
 };
 
 const TRANSLATIONS: Record<string, Partial<TranslationStrings>> = {
@@ -416,8 +481,8 @@ const TRANSLATIONS: Record<string, Partial<TranslationStrings>> = {
     chatHistory: 'السجل',
     noHistory: 'ستظهر محادثاتك السابقة هنا.',
     settings: 'الإعدادات',
-    welcomeHeadline: 'بماذا يمكنني مساعدتك اليوم؟',
-    welcomeSubtitle: 'محادثات ذكاء اصطناعي سريعة وإنشاء صور بأي لغة.',
+    welcomeHeadline: 'بماذا يمكن أن يساعدك Nova Chat اليوم؟',
+    welcomeSubtitle: 'محادثات ذكاء اصطناعي سريعة وخاصة بأي لغة.',
     askAnything: 'اكتب رسالتك إلى Nova Chat...',
     send: 'إرسال',
     stop: 'إيقاف',
@@ -431,7 +496,7 @@ const TRANSLATIONS: Record<string, Partial<TranslationStrings>> = {
     addFreeKeyCta: 'فتح الإعدادات',
     addApiKeyNotice: 'أضف مفتاح API الخاص بك في الإعدادات لبدء المحادثة.',
     openSettings: 'فتح الإعدادات',
-    developedBy: 'Developed by Rayan Samah',
+    developedBy: 'Developed by Rayan Samah | Zynex AI',
     autoLanguageNote: 'يرد الذكاء الاصطناعي تلقائياً بنفس اللغة التي تكتب بها.',
     copyCode: 'نسخ',
     copied: 'تم النسخ',
@@ -441,21 +506,24 @@ const TRANSLATIONS: Record<string, Partial<TranslationStrings>> = {
     guestLabel: 'ضيف',
     localSession: 'جلسة محلية',
     invalidKeyError:
-      'تم رفض مفتاح Gemini API (401/403). قم بتحديثه من الإعدادات ← مفتاح API أو تحقق من Settings > Secrets في AI Studio.',
+      'عذراً، الخدمة قيد التحديث حالياً وستعود للعمل قريباً. يرجى المحاولة مرة أخرى لاحقاً.',
+    rateLimitError:
+      'تشهد الخدمة ضغطاً كبيراً حالياً وجارٍ تحديثها قريباً. يرجى المحاولة مرة أخرى بعد قليل.',
     maintenanceError: 'تطبيق Nova Chat في وضع الصيانة مؤقتاً. يرجى المحاولة لاحقاً.',
     tabGeneral: 'اللغة',
     tabApi: 'مفتاح API',
     tabSecurity: 'البصمة',
     tabAccount: 'الحساب',
     tabUpdates: 'التحديثات',
+    tabAbout: 'حول التطبيق',
     languageLabel: 'لغة التطبيق',
     languageSearch: 'ابحث عن لغة...',
     providerLabel: 'مزوّد الذكاء الاصطناعي',
     modelLabel: 'النموذج',
-    singleKeyLabel: 'مفتاح API',
-    ownKeyUnlimitedHint: 'تستخدم مفتاحك الخاص. الحد اليومي: 20 رسالة في اليوم لكل مستخدم.',
+    singleKeyLabel: 'مفتاح API بديل (للمطوّر / الأدمن فقط)',
+    ownKeyUnlimitedHint: 'تم تفعيل مفتاح بديل محلياً للمطوّر. يمكنك استبداله أو حذفه للعودة للمفتاح المركزي.',
     usingBuiltInQuotaHint:
-      'الحد اليومي: 20 رسالة في اليوم لكل مستخدم (انتظار 10 ثوانٍ بين الرسائل).',
+      'يعمل التطبيق تلقائياً عبر المفتاح المركزي المحمي على السيرفر (GEMINI_API_KEY) بحد 20 رسالة يومياً.',
     saveKey: 'حفظ المفتاح مشفراً',
     testConnection: 'اختبار الاتصال',
     removeKey: 'حذف المفتاح',
@@ -566,6 +634,35 @@ const TRANSLATIONS: Record<string, Partial<TranslationStrings>> = {
     skip: 'تخطي',
     welcomeGreeting: 'مرحباً',
     welcomeToNovaChat: 'مرحباً بك في نوفا شات',
+    onlineLabel: 'متصل',
+    offlineLabel: 'غير متصل',
+    reconnectedLabel: 'عاد الاتصال',
+    reconnectedMessage: 'عاد الاتصال بالإنترنت — يمكنك إرسال الرسائل المؤجلة الآن.',
+    queuedLabel: 'في الانتظار',
+    queuedBadge: 'محفوظ للإرسال عند الاتصال',
+    retryNow: 'إعادة الإرسال',
+    editDraft: 'تعديل',
+    cancelQueued: 'حذف',
+    sendNow: 'إرسال الآن',
+    queuedOfflineNotice: 'أنت غير متصل — تم حفظ الرسالة في قائمة الانتظار للإرسال التلقائي عند عودة الإنترنت.',
+    exportShareTitle: 'تصدير ومشاركة',
+    shareConversation: 'مشاركة المحادثة',
+    copyConversation: 'نسخ المحادثة كاملة (Markdown)',
+    downloadFileLabel: 'حفظ كملف على الجهاز',
+    exportSuccessNotice: 'تم حفظ الملف بنجاح.',
+    sharedNotice: 'تمت المشاركة.',
+    copiedFullNotice: 'تم نسخ المحادثة كاملة إلى الحافظة.',
+    shareFailedNotice: 'تعذرت المشاركة على هذا الجهاز.',
+    offlineExportHint: 'يعمل بدون إنترنت اعتماداً على السجل المحفوظ محلياً.',
+    shareMessage: 'مشاركة',
+    draftSaved: 'مسودة',
+    aboutTitle: 'حول تطبيق Nova Chat',
+    aboutDesc: 'مساحة دردشة ذكية مستقلة مصممة للسرعة والعمل بدون إنترنت وحماية الخصوصية.',
+    independentProjectNote: 'مشروع ذكاء اصطناعي مستقل (Independent AI Project) — غير مسجل كشركة تجارية.',
+    supportContactLabel: 'الدعم والتواصل',
+    supportContactPlaceholder: '[أضف بريد الدعم الحقيقي هنا قبل النشر في المتاجر — مثال: support@yourdomain.com]',
+    appVersionLabel: 'إصدار التطبيق',
+    legalSectionLabel: 'الشروط والخصوصية',
   },
   fr: {
     newChat: 'Nouveau chat',

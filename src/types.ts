@@ -138,5 +138,22 @@ export interface ApiKeySettings {
   lastTestOk: boolean | null;
 }
 
+export interface QueuedMessage {
+  id: string;
+  chatId: string;
+  text: string;
+  attachment?: ChatAttachment;
+  createdAt: number;
+  status: 'queued' | 'sending' | 'failed';
+  errorMessage?: string;
+}
+
+export interface ComposerDraft {
+  key: string; // chatId or '__new__'
+  text: string;
+  attachment?: ChatAttachment | null;
+  updatedAt: number;
+}
+
 export type ActiveView = 'chat';
-export type SettingsTab = 'general' | 'api' | 'security' | 'account' | 'updates';
+export type SettingsTab = 'general' | 'api' | 'security' | 'account' | 'updates' | 'about';

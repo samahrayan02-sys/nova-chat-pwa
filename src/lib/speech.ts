@@ -81,14 +81,17 @@ export function detectSpeechLang(text: string, fallbackLang = 'en-US'): string {
   return map[fallbackLang] || fallbackLang || 'en-US';
 }
 
-export function stripMarkdownForSpeech(raw: string): string {
+export function stripMarkdownForSpeech(raw: string, lang?: string): string {
+  const isArabic = /^ar/i.test(lang || '') || /[\u0600-\u06FF]/.test(raw);
+  const codeWord = isArabic ? ' كود برمجي ' : ' code block ';
   return raw
-    .replace(/```[\s\S]*?```/g, ' code block ')
+    .replace(/```[\s\S]*?```/g, codeWord)
     .replace(/`([^`]+)`/g, '$1')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
-    .replace(/[*_~>-]{1,3}/g, ' ')
+    .replace(/^\s*[-*+>]{1,3}\s+/gm, '')
+    .replace(/[*_~]+/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -148,7 +151,7 @@ export function speakText(
   } = {},
 ): boolean {
   if (!isTtsSupported()) return false;
-  const clean = stripMarkdownForSpeech(text);
+  const clean = stripMarkdownForSpeech(text, opts.lang);
   if (!clean) return false;
 
   try {

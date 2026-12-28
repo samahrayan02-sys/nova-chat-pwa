@@ -78,9 +78,9 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-white mb-1">٤. الملكية الفكرية</h3>
+                  <h3 className="font-semibold text-white mb-1">٤. الملكية الفكرية والمشروع المستقل</h3>
                   <p className="text-[#9AA0A6] text-[13px]">
-                    تطبيق Nova Chat وعلامته التجارية مطورة بواسطة Rayan Samah. يحتفظ المستخدم بحقوق ملكية نصوصه والمخرجات التي يولدها لأغراضه الشخصية والمهنية.
+                    تطبيق Nova Chat هو مشروع ذكاء اصطناعي مستقل (Independent AI Project) تم تطويره وإدارته بواسطة Rayan Samah | Zynex AI، وليس كياناً تجارياً أو شركة مسجلة. يحتفظ المستخدم بحقوق ملكية نصوصه والمخرجات التي يولدها لأغراضه الشخصية والمهنية.
                   </p>
                 </div>
               </>
@@ -108,9 +108,9 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-white mb-1">4. Intellectual Property</h3>
+                  <h3 className="font-semibold text-white mb-1">4. Independent Project & Intellectual Property</h3>
                   <p className="text-[#9AA0A6] text-[13px]">
-                    Nova Chat was created and is maintained by developer Rayan Samah. You retain full ownership of the prompts, media, and outputs generated through your individual sessions.
+                    Nova Chat is an independent AI software project — Developed by Rayan Samah | Zynex AI — and is not an incorporated business entity. You retain full ownership of the prompts, media, and outputs generated through your individual sessions.
                   </p>
                 </div>
               </>
@@ -128,14 +128,14 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 <div>
                   <h3 className="font-semibold text-white mb-1">٢. التخزين المحلي الآمن على جهازك</h3>
                   <p className="text-[#9AA0A6] text-[13px]">
-                    يتم حفظ جميع سجلات المحادثات وإعداداتك وخياراتك محلياً على جهازك الخاص داخل المتصفح (localStorage). يمكنك حذفها بالكامل في أي وقت بنقرة واحدة.
+                    يتم حفظ جميع سجلات المحادثات والمسودات وإعداداتك محلياً على جهازك الخاص داخل المتصفح (IndexedDB و localStorage) للعمل بسلاسة حتى بدون إنترنت. يمكنك حذفها بالكامل في أي وقت بنقرة واحدة.
                   </p>
                 </div>
 
                 <div>
                   <h3 className="font-semibold text-white mb-1">٣. تشفير المفاتيح والبيانات الحساسة</h3>
                   <p className="text-[#9AA0A6] text-[13px]">
-                    إذا قمت بإدخال مفتاح API خاص بك، فإنه يتم تشفيره محلياً باستخدام تقنية WebCrypto AES-GCM 256-bit قبل حفظه، ولا يغادر جهازك إلا مباشرة إلى خوادم المزود عبر بروتوكول HTTPS المشفر.
+                    إذا قمت بإدخال مفتاح API بديل، فإنه يتم تشفيره محلياً باستخدام تقنية WebCrypto AES-GCM 256-bit قبل حفظه، ولا يُستخدم إلا عبر بروتوكول HTTPS المشفر.
                   </p>
                 </div>
 
@@ -143,6 +143,16 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   <h3 className="font-semibold text-white mb-1">٤. القياسات الحيوية (البصمة)</h3>
                   <p className="text-[#9AA0A6] text-[13px]">
                     عند استخدام قفل البصمة أو التعرف على الوجه، تتم العملية بالكامل داخل عتاد جهازك الآمن عبر WebAuthn القياسية، ولا يمكن للتطبيق أو خوادمه الوصول لبياناتك البيومترية.
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-white mb-1">٥. المشروع المستقل والتواصل</h3>
+                  <p className="text-[#9AA0A6] text-[13px]">
+                    تم تطوير Nova Chat بواسطة Rayan Samah | Zynex AI (مشروع ذكاء اصطناعي مستقل). للاستفسارات وطلبات الخصوصية، يرجى استخدام وسيلة التواصل الرسمية:{' '}
+                    <span className="font-medium text-[#8AB4F8]" dir="ltr">
+                      [Support Email Placeholder: insert your real support email before store release]
+                    </span>
                   </p>
                 </div>
               </>
@@ -158,21 +168,31 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 <div>
                   <h3 className="font-semibold text-white mb-1">2. Local Device Storage</h3>
                   <p className="text-[#9AA0A6] text-[13px]">
-                    Your chat sessions, cached preferences, and usage counters are stored locally within your device's browser sandbox. You can clear them anytime in Settings.
+                    Your chat sessions, drafts, cached preferences, and usage counters are stored locally within your device&apos;s browser storage (IndexedDB and localStorage) so history stays available offline. You can clear them anytime in Settings.
                   </p>
                 </div>
 
                 <div>
                   <h3 className="font-semibold text-white mb-1">3. AES-GCM 256-bit Encryption</h3>
                   <p className="text-[#9AA0A6] text-[13px]">
-                    Optional custom API keys are encrypted on-device via WebCrypto AES-GCM before storage. They are only sent directly over encrypted TLS connections to the respective model API.
+                    Optional custom API keys are encrypted on-device via WebCrypto AES-GCM before storage. They are only transmitted over encrypted TLS connections when authenticating model requests.
                   </p>
                 </div>
 
                 <div>
                   <h3 className="font-semibold text-white mb-1">4. Hardware-Level Biometrics</h3>
                   <p className="text-[#9AA0A6] text-[13px]">
-                    Biometric locking uses the W3C WebAuthn standard. Fingerprint or Face ID verification is validated strictly within your device's secure enclave and never transmitted.
+                    Biometric locking uses the W3C WebAuthn standard. Fingerprint or Face ID verification is validated strictly within your device&apos;s secure enclave and never transmitted.
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-white mb-1">5. Independent Project & Contact</h3>
+                  <p className="text-[#9AA0A6] text-[13px]">
+                    Developed by Rayan Samah | Zynex AI (Independent AI Project). For privacy questions or support inquiries, contact:{' '}
+                    <span className="font-medium text-[#8AB4F8]">
+                      [Support Email Placeholder: insert your real support email before store release]
+                    </span>
                   </p>
                 </div>
               </>

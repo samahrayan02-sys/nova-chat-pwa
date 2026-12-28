@@ -37,7 +37,7 @@ export default async function handler(req: ReqLike, res: ResLike) {
   if (!ai) {
     res.status(503).json({
       code: 'INVALID_KEY',
-      message: 'No Gemini API key configured on the server.',
+      message: 'عذراً، الخدمة قيد التحديث حالياً وستعود للعمل قريباً. يرجى المحاولة مرة أخرى لاحقاً.',
     });
     return;
   }
@@ -54,7 +54,7 @@ export default async function handler(req: ReqLike, res: ResLike) {
   const sys =
     typeof req.body?.systemInstruction === 'string' && req.body.systemInstruction.trim()
       ? req.body.systemInstruction
-      : buildNovaSystemInstruction('Rayan Samah');
+      : buildNovaSystemInstruction('Rayan Samah | Zynex AI');
 
   const inputPayload =
     messages.length === 1

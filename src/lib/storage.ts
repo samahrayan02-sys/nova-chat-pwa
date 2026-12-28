@@ -1,14 +1,28 @@
 import type {
   ChatSession,
+  ComposerDraft,
   DailyQuotaState,
   GeneratedImageItem,
   LocalMetrics,
   ProviderId,
+  QueuedMessage,
   UserSession,
   VoiceQuotaState,
 } from '../types';
+import {
+  idbDeleteDraft,
+  idbLoadAllDrafts,
+  idbLoadQueue,
+  idbLoadSessions,
+  idbSaveDraft,
+  idbSaveQueue,
+  idbSaveSessions,
+  idbSetKV,
+} from './indexedDb';
 
 const CHATS_KEY = 'nova_chat_sessions_v1';
+const DRAFTS_KEY = 'nova_chat_drafts_v1';
+const QUEUE_KEY = 'nova_chat_offline_queue_v1';
 const IMAGES_KEY = 'nova_chat_images_v1';
 const QUOTA_KEY = 'nova_chat_daily_quota_v1';
 const METRICS_KEY = 'nova_chat_local_metrics_v1';
@@ -118,7 +132,12 @@ export function loadPrefs(): LocalPrefs {
 }
 
 export function savePrefs(prefs: LocalPrefs): void {
-  localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota errors
+  }
+  void idbSetKV('prefs', prefs);
 }
 
 export function loadChatSessions(): ChatSession[] {
@@ -136,8 +155,69 @@ export function saveChatSessions(sessions: ChatSession[]): void {
   try {
     localStorage.setItem(CHATS_KEY, JSON.stringify(sessions.slice(0, 100)));
   } catch {
-    // Handle storage quota softly
+    // Handle storage quota softly; IndexedDB holds full capacity
   }
+  void idbSaveSessions(sessions);
+}
+
+export async function hydrateSessionsFromIDB(): Promise<ChatSession[] | null> {
+  return idbLoadSessions();
+}
+
+export function loadDraftsMap(): Record<string, ComposerDraft> {
+  try {
+    const raw = localStorage.getItem(DRAFTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, ComposerDraft>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveDraftEntry(draft: ComposerDraft): Record<string, ComposerDraft> {
+  const map = loadDraftsMap();
+  if (!draft.text.trim() && !draft.attachment) {
+    delete map[draft.key];
+    void idbDeleteDraft(draft.key);
+  } else {
+    map[draft.key] = draft;
+    void idbSaveDraft(draft);
+  }
+  try {
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore localStorage quota if attachment is large; IndexedDB still saves it
+  }
+  return map;
+}
+
+export async function hydrateDraftsFromIDB(): Promise<Record<string, ComposerDraft> | null> {
+  return idbLoadAllDrafts();
+}
+
+export function loadQueuedMessages(): QueuedMessage[] {
+  try {
+    const raw = localStorage.getItem(QUEUE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as QueuedMessage[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveQueuedMessages(items: QueuedMessage[]): void {
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota errors
+  }
+  void idbSaveQueue(items);
+}
+
+export async function hydrateQueueFromIDB(): Promise<QueuedMessage[] | null> {
+  return idbLoadQueue();
 }
 
 export function loadGeneratedImages(): GeneratedImageItem[] {

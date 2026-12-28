@@ -16,6 +16,8 @@ interface LiveTalkPanelProps {
   maxTurns: number;
   remainingSeconds: number;
   resetCountdown: string;
+  speechLang?: string;
+  onChangeSpeechLang?: (lang: string) => void;
   onToggleMute: () => void;
   onStop: () => void;
   onListenAgain: () => void;
@@ -32,6 +34,8 @@ export function LiveTalkPanel({
   maxTurns,
   remainingSeconds,
   resetCountdown,
+  speechLang = 'auto',
+  onChangeSpeechLang,
   onToggleMute,
   onStop,
   onListenAgain,
@@ -94,9 +98,24 @@ export function LiveTalkPanel({
           </div>
         </div>
 
-        <span className="shrink-0 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1 font-mono text-[11px] text-[#C4C9D0] tabular-nums">
-          {t.resetsIn} {resetCountdown}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          {onChangeSpeechLang && (
+            <select
+              value={speechLang}
+              onChange={(e) => onChangeSpeechLang(e.target.value)}
+              aria-label={t.languageLabel}
+              className="rounded-lg border border-white/[0.12] bg-[#13161B] px-2.5 py-1 text-[11px] font-medium text-[#E8EAED] focus:outline-none cursor-pointer"
+            >
+              <option value="auto">Auto</option>
+              <option value="ar-SA">العربية</option>
+              <option value="en-US">English</option>
+              <option value="fr-FR">Français</option>
+            </select>
+          )}
+          <span className="shrink-0 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-[#C4C9D0] tabular-nums">
+            {t.resetsIn} {resetCountdown}
+          </span>
+        </div>
       </div>
 
       {/* Center Animated Reactive Orb */}

@@ -116,7 +116,7 @@ app.post('/api/gemini/test', async (req, res) => {
     res.status(503).json({
       ok: false,
       code: 'INVALID_KEY',
-      message: 'No Gemini API key configured. Add your own key in Settings > API Key or check Settings > Secrets.',
+      message: 'متغير البيئة GEMINI_API_KEY غير مضبوط على السيرفر حالياً، يمكنك إدخال مفتاح بديل هنا أو ضبطه في Vercel.',
     });
     return;
   }
@@ -157,7 +157,7 @@ app.post('/api/gemini/chat/stream', async (req, res) => {
   if (!ai) {
     res.status(503).json({
       code: 'INVALID_KEY',
-      message: 'No Gemini API key configured. Add your own key in Settings > API Key or check Settings > Secrets.',
+      message: 'عذراً، الخدمة قيد التحديث حالياً وستعود للعمل قريباً. يرجى المحاولة مرة أخرى لاحقاً.',
     });
     return;
   }
@@ -258,7 +258,7 @@ app.post('/api/gemini/rewrite', async (req, res) => {
   if (!ai) {
     res.status(503).json({
       code: 'INVALID_KEY',
-      message: 'No Gemini API key configured. Add your own key in Settings > API Key or check Settings > Secrets.',
+      message: 'عذراً، الخدمة قيد التحديث حالياً وستعود للعمل قريباً. يرجى المحاولة مرة أخرى لاحقاً.',
     });
     return;
   }
@@ -304,7 +304,7 @@ app.post('/api/gemini/image', async (req, res) => {
   if (!ai) {
     res.status(503).json({
       code: 'INVALID_KEY',
-      message: 'No Gemini API key configured. Add your own key in Settings > API Key or check Settings > Secrets.',
+      message: 'عذراً، الخدمة قيد التحديث حالياً وستعود للعمل قريباً. يرجى المحاولة مرة أخرى لاحقاً.',
     });
     return;
   }
