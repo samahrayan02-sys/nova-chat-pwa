@@ -2596,7 +2596,7 @@ export default function App() {
         isRtl={isRtl}
         onFeedback={(msg) => showNotice(msg)}
       />
-     <div
+     
         dir="rtl"
         className="my-4 flex flex-col items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-4 text-center"
       >
@@ -2615,7 +2615,7 @@ export default function App() {
         <code className="break-all text-[11px] text-zinc-300">
           SHA-256: 682e3aa90ba59857f5e57d730f983aefc2e75317f357194b4de73ca32b58b543
         </code>
-      </div>
+      
   );
 }
 
