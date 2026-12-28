@@ -2596,6 +2596,29 @@ export default function App() {
         isRtl={isRtl}
         onFeedback={(msg) => showNotice(msg)}
       />
-    </div>
+     <div
+        dir="rtl"
+        className="my-4 flex flex-col items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-4 text-center"
+      >
+        <a
+          href="https://github.com/samahrayan02-sys/nova-chat-pwa/releases/download/v1.0.0/Nova-Chat-signed.apk"
+          target="_blank"
+          rel="noopener noreferrer"
+          download="Nova-Chat-signed.apk"
+          className="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-500"
+        >
+          تحميل Nova Chat v1.0.0 (APK)
+        </a>
+        <p className="text-xs text-zinc-400">
+          تثبيت مباشر لأندرويد (قد تحتاج لتفعيل Install unknown apps)
+        </p>
+        <code className="break-all text-[11px] text-zinc-300">
+          SHA-256: 682e3aa90ba59857f5e57d730f983aefc2e75317f357194b4de73ca32b58b543
+        </code>
+      </div>
+  );
+}
+
+
   );
 }
